@@ -90,8 +90,8 @@ describe("PhotoGalleryCard", () => {
     expect(html).toContain("[@media(hover:hover)_and_(pointer:fine)]:opacity-0");
     expect(html).toContain('aria-haspopup="menu"');
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain("h-11 w-11");
-    expect(html).toContain("h-7 w-7");
+    expect(html).toMatch(/<button[^>]*data-photo-selection-control-button=""[^>]*class="[^"]*h-11 w-11[^"]*noir-glass-chip/);
+    expect(html).toMatch(/<button[^>]*class="[^"]*h-11 w-11[^"]*noir-glass-chip[^"]*"[^>]*aria-label="更多操作"[^>]*><svg/);
     expect(html).toContain("hidden sm:block");
     expect(html).toContain("data-photo-select-control");
     expect(html).toContain("更多操作");
