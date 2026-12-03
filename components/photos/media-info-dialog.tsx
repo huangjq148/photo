@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { PhotoGalleryCardItem } from "@/components/photos/photo-gallery-card";
 import { normalizeDisplayName } from "@/lib/media/display-name";
@@ -81,9 +82,10 @@ export function MediaInfoDialog({ open, photo, onClose, albumCount }: MediaInfoD
     infoRows.push({ label: "位置", value: "已隐藏" });
   }
 
-  return (
+  const overlay = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onTouchStart={(event) => event.stopPropagation()}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -93,10 +95,10 @@ export function MediaInfoDialog({ open, photo, onClose, albumCount }: MediaInfoD
         aria-modal="true"
         aria-label={`媒体信息：${displayName}`}
         tabIndex={-1}
-        className="max-h-[85dvh] w-full max-w-sm overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+        className="flex max-h-[85dvh] w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
           <h2 className="text-base font-bold text-[var(--text)]">媒体信息</h2>
           <button
             type="button"
@@ -108,18 +110,15 @@ export function MediaInfoDialog({ open, photo, onClose, albumCount }: MediaInfoD
           </button>
         </div>
 
-        {/* Thumbnail */}
-        <div className="border-b border-[var(--border)] bg-black/30">
-          <img
-            src={photo.thumbnailUrl}
-            alt={displayName}
-            className="mx-auto max-h-48 w-full object-contain"
-          />
-        </div>
-
-        {/* Info rows */}
-        <div className="max-h-[50dvh] overflow-y-auto px-5 py-4">
-          <dl className="space-y-3">
+        <div className="min-h-0 overflow-y-auto overscroll-contain" tabIndex={0}>
+          <div className="border-b border-[var(--border)] bg-black/30">
+            <img
+              src={photo.thumbnailUrl}
+              alt={displayName}
+              className="mx-auto max-h-48 w-full object-contain"
+            />
+          </div>
+          <dl className="space-y-3 px-5 py-4">
             {infoRows.map((row) => (
               <div key={row.label} className="grid grid-cols-[100px_1fr] gap-2">
                 <dt className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">
@@ -133,4 +132,6 @@ export function MediaInfoDialog({ open, photo, onClose, albumCount }: MediaInfoD
       </div>
     </div>
   );
+
+  return typeof document === "undefined" ? overlay : createPortal(overlay, document.body);
 }
