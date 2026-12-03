@@ -26,7 +26,10 @@ DATABASE_URL=postgresql://postgres:secret@127.0.0.1:6000/photo_management?schema
 JWT_SECRET=<至少 32 字符的密钥>
 STORAGE_ROOT=./data/storage
 ADMIN_PASSWORD=<管理员密码>
+NEXT_PUBLIC_TENCENT_MAP_KEY=<腾讯位置服务 JavaScript API GL 的 Key>
 ```
+
+地图视图需要在腾讯位置服务中启用 JavaScript API GL，并为 Key 配置当前访问域名。更新 Key 后重启应用。
 
 ## 数据库迁移
 

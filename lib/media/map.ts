@@ -119,6 +119,11 @@ function getEffectiveDate(item: Pick<MapMediaPoint, "takenAt" | "uploadedAt">) {
 }
 
 function getBucketSize(zoom: number) {
+  if (zoom >= 4) return 0.001;
+  if (zoom >= 3.5) return 0.01;
+  if (zoom >= 3) return 0.1;
+  if (zoom >= 2.75) return 0.5;
+  if (zoom >= 2.5) return 1;
   if (zoom >= 2.25) return 5;
   if (zoom >= 1.75) return 10;
   if (zoom >= 1.25) return 20;

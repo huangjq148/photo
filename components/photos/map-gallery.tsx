@@ -11,13 +11,14 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { TencentMap } from "@/components/photos/tencent-map";
 import ImageViewer from "@/components/ui/image-viewer";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Menu } from "@/components/ui/menu";
 import { useMessage } from "@/components/ui/message";
 import { buildMediaViewerNavigationItems } from "@/components/photos/image-viewer-navigation";
 import { resolveDisplayName } from "@/lib/media/display-name";
-import { clusterMapPoints, type MapCluster, type MapMediaPoint } from "@/lib/media/map";
+import { clusterMapPoints, type MapMediaPoint } from "@/lib/media/map";
 
 function formatDateLabel(isoString: string | null) {
   if (!isoString) return "未记录拍摄时间";
@@ -28,12 +29,6 @@ function formatDateLabel(isoString: string | null) {
 
 function formatCoordinate(value: number) {
   return value.toFixed(4);
-}
-
-function getMarkerOffset(count: number) {
-  if (count >= 10) return "h-14 w-14";
-  if (count >= 5) return "h-12 w-12";
-  return "h-10 w-10";
 }
 
 function normalizeText(value: string) {
@@ -97,7 +92,7 @@ export function MapGallery() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [includeHidden, setIncludeHidden] = useState(false);
-  const [zoom, setZoom] = useState(1.15);
+  const [zoom, setZoom] = useState(4);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [savingLocationId, setSavingLocationId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
@@ -210,7 +205,7 @@ export function MapGallery() {
     () => filteredPoints.find((point) => point.id === selectedId) ?? null,
     [filteredPoints, selectedId]
   );
-  const clusters = useMemo(() => clusterMapPoints(filteredPoints, zoom), [filteredPoints, zoom]);
+  const clusters = useMemo(() => clusterMapPoints(filteredPoints, zoom / 4), [filteredPoints, zoom]);
   const selectedGroup = useMemo(() => {
     if (!selectedPoint) return null;
     return clusters.find((cluster) => cluster.items.some((item) => item.id === selectedPoint.id)) ?? null;
@@ -258,44 +253,6 @@ export function MapGallery() {
     }
   }
 
-  function renderCluster(cluster: MapCluster) {
-    const isSelected = !!selectedPoint && cluster.items.some((item) => item.id === selectedPoint.id);
-    const allHidden = cluster.items.every((item) => item.locationHidden);
-    const markerSize = getMarkerOffset(cluster.count);
-
-    return (
-      <button
-        key={cluster.key}
-        type="button"
-        onClick={() => {
-          const firstItem = cluster.items[0];
-          if (firstItem) {
-            setSelectedId(firstItem.id);
-          }
-          setZoom((current) => Math.min(3.25, current + (cluster.count > 1 ? 0.35 : 0.15)));
-        }}
-        className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border backdrop-blur-sm transition hover:scale-105 ${
-          isSelected
-            ? "border-[var(--accent)] bg-[var(--accent)] text-black"
-            : cluster.count > 1
-              ? "border-white/25 bg-white/10 text-white"
-              : allHidden
-                ? "border-amber-300/40 bg-amber-500/20 text-amber-100"
-                : "border-cyan-300/40 bg-cyan-400/20 text-cyan-50"
-        } ${markerSize}`}
-        style={{
-          left: `${((cluster.longitude + 180) / 360) * 100}%`,
-          top: `${((90 - cluster.latitude) / 180) * 100}%`,
-        }}
-        aria-label={`${cluster.count} 个地点`}
-      >
-        <span className="flex h-full w-full items-center justify-center text-sm font-black">
-          {cluster.count}
-        </span>
-      </button>
-    );
-  }
-
   if (loading) {
     return <div className="noir-glass-panel rounded-2xl p-6 text-[var(--muted)]">加载地图...</div>;
   }
@@ -340,7 +297,7 @@ export function MapGallery() {
               <div className="map-zoom-actions">
                 <button
                   type="button"
-                  onClick={() => setZoom((current) => Math.min(3.25, current + 0.35))}
+                  onClick={() => setZoom((current) => Math.min(20, current + 1))}
                   aria-label="放大地图"
                   title="放大"
                 >
@@ -348,7 +305,7 @@ export function MapGallery() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setZoom((current) => Math.max(1, current - 0.35))}
+                  onClick={() => setZoom((current) => Math.max(3, current - 1))}
                   aria-label="缩小地图"
                   title="缩小"
                 >
@@ -356,7 +313,7 @@ export function MapGallery() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setZoom(1.15)}
+                  onClick={() => setZoom(4)}
                   aria-label="重置地图缩放"
                   title="重置缩放"
                 >
@@ -465,32 +422,13 @@ export function MapGallery() {
           </div>
         </div>
 
-        <div
-          className="relative overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[#08111f] shadow-2xl"
-          style={{
-            aspectRatio: "2 / 1",
-            backgroundImage: [
-              "linear-gradient(to right, rgba(255,255,255,0.07) 1px, transparent 1px)",
-              "linear-gradient(to bottom, rgba(255,255,255,0.07) 1px, transparent 1px)",
-              "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.12), transparent 24%)",
-              "radial-gradient(circle at 80% 30%, rgba(107,220,255,0.14), transparent 18%)",
-              "radial-gradient(circle at 50% 75%, rgba(255,180,80,0.12), transparent 16%)",
-            ].join(", "),
-            backgroundSize: `${Math.max(22, Math.round(32 / zoom))}px ${Math.max(22, Math.round(32 / zoom))}px`,
-          }}
-        >
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,17,31,0.06),rgba(8,17,31,0.5))]" />
-          {filteredPoints.length > 0 ? (
-            <div className="absolute inset-0">{clusters.map((cluster) => renderCluster(cluster))}</div>
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-white/70">
-              <div className="max-w-md space-y-3">
-                <p className="text-lg font-bold text-white">暂无匹配的地点</p>
-                <p>可以切换“包含已隐藏位置”，或者清除筛选后重新查看全部地点。</p>
-              </div>
-            </div>
-          )}
-        </div>
+        <TencentMap
+          clusters={clusters}
+          selectedId={selectedId}
+          zoom={zoom}
+          onZoomChange={setZoom}
+          onSelect={setSelectedId}
+        />
       </section>
 
       <aside className="space-y-4">
