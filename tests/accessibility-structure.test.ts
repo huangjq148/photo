@@ -69,15 +69,11 @@ describe("accessibility structure", () => {
     expect(html).toContain('aria-label="主导航"');
   });
 
-  it("does not render inline 7-item scroll navigation on mobile", () => {
+  it("hides the desktop main navigation on mobile", () => {
     const html = renderToStaticMarkup(
       createElement(AppShell, null, createElement("div", null, "内容")),
     );
 
-    // Old style horizontal scroll nav with all 7 items should be gone
-    expect(html).not.toContain('href="/favorites"');
-    expect(html).not.toContain('href="/map"');
-    expect(html).not.toContain('href="/duplicates"');
-    expect(html).not.toContain('href="/trash"');
+    expect(html).toMatch(/class="hidden items-center gap-1 lg:flex[^"]*"><nav aria-label="主导航"/);
   });
 });

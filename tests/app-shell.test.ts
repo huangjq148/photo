@@ -66,13 +66,11 @@ describe("AppShell", () => {
     expect(html).toContain('id="main-content"');
   });
 
-  it("no longer renders inline 7-item horizontal scroll navigation", () => {
+  it("renders favorites and map as wide-screen shortcuts", () => {
     const html = renderToStaticMarkup(createElement(AppShell, null, createElement("main", null, "内容")));
 
-    // Old style: 7 items in a horizontal scroll nav - replaced by 3 main + dropdown
-    // Verify the desktop nav doesn't overflow with all 7 items inline
-    expect(html).not.toContain('href="/favorites"');
-    expect(html).not.toContain('href="/map"');
+    expect(html).toMatch(/class="hidden xl:inline-flex[^"]*"[^>]*href="\/favorites"/);
+    expect(html).toMatch(/class="hidden xl:inline-flex[^"]*"[^>]*href="\/map"/);
     expect(html).not.toContain('href="/duplicates"');
     expect(html).not.toContain('href="/trash"');
   });

@@ -102,9 +102,9 @@ export function UserMenu() {
         <span className="truncate">{user.nickname}</span>
       </Link>
       <div className="hidden items-center gap-3 rounded-lg noir-glass-panel px-3 py-2 lg:flex">
-        <div className="hidden text-right leading-tight sm:block">
-          <p className="text-sm font-medium text-[var(--text)]">{user.nickname}</p>
-          <p className="text-xs text-[var(--muted)]">{user.email}</p>
+        <div className="hidden min-w-0 max-w-48 text-right leading-tight sm:block">
+          <p className="truncate text-sm font-medium text-[var(--text)]" title={user.nickname}>{user.nickname}</p>
+          <p className="truncate text-xs text-[var(--muted)]" title={user.email}>{user.email}</p>
         </div>
         <Link
           href="/account/security"

@@ -18,11 +18,15 @@ const mainNavItems = [
   { href: "/memory", label: "回忆" },
 ] as const satisfies ReadonlyArray<{ href: Route; label: string }>;
 
-const moreMenuItems = [
+const wideNavItems = [
   { key: "favorites", label: "收藏", icon: <Star size={16} aria-hidden="true" />, href: "/favorites" as Route },
   { key: "map", label: "地图", icon: <Map size={16} aria-hidden="true" />, href: "/map" as Route },
-  { key: "duplicates", label: "重复", icon: <Copy size={16} aria-hidden="true" />, href: "/duplicates" as Route },
-  { key: "trash", label: "回收站", icon: <Trash2 size={16} aria-hidden="true" />, href: "/trash" as Route },
+] as const;
+
+const moreMenuItems = [
+  ...wideNavItems.map((item) => ({ ...item, inlineOnWide: true })),
+  { key: "duplicates", label: "重复", icon: <Copy size={16} aria-hidden="true" />, href: "/duplicates" as Route, inlineOnWide: false },
+  { key: "trash", label: "回收站", icon: <Trash2 size={16} aria-hidden="true" />, href: "/trash" as Route, inlineOnWide: false },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -31,6 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { openUpload } = useUpload();
   const [moreOpen, setMoreOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const activeMoreItem = moreMenuItems.find((item) => pathname.startsWith(item.href));
   const moreRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -98,14 +103,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* Desktop nav: main items + more dropdown + upload */}
           <div className="hidden items-center gap-1 lg:flex lg:justify-self-center">
             <nav aria-label="主导航" className="flex items-center gap-1">
-              {mainNavItems.map((item) => {
+              {[...mainNavItems, ...wideNavItems].map((item) => {
                 const active = pathname.startsWith(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium transition duration-200 ${
+                    className={`${"icon" in item ? "hidden xl:inline-flex" : "inline-flex"} h-10 shrink-0 items-center rounded-lg px-4 text-sm font-medium transition duration-200 ${
                       active
                         ? "bg-[var(--accent)] text-black"
                         : "text-[var(--muted)] hover:bg-white/[0.08] hover:text-[var(--text)]"
@@ -125,9 +130,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-haspopup="menu"
                   aria-expanded={moreOpen}
                   className={`inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition duration-200 ${
-                    moreOpen || moreMenuItems.some((i) => pathname.startsWith(i.href))
+                    moreOpen || (activeMoreItem && !activeMoreItem.inlineOnWide)
                       ? "bg-[var(--accent)] text-black"
-                      : "text-[var(--muted)] hover:bg-white/[0.08] hover:text-[var(--text)]"
+                      : activeMoreItem
+                        ? "bg-[var(--accent)] text-black xl:bg-transparent xl:text-[var(--muted)] xl:hover:bg-white/[0.08] xl:hover:text-[var(--text)]"
+                        : "text-[var(--muted)] hover:bg-white/[0.08] hover:text-[var(--text)]"
                   }`}
                 >
                   更多
@@ -149,7 +156,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                           role="menuitem"
                           aria-current={active ? "page" : undefined}
                           onClick={() => setMoreOpen(false)}
-                          className={`flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
+                          className={`flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${item.inlineOnWide ? "xl:hidden" : ""} ${
                             active
                               ? "bg-white/[0.12] text-[var(--text)]"
                               : "text-[var(--muted)] hover:bg-white/[0.08] hover:text-[var(--text)]"
