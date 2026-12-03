@@ -28,6 +28,7 @@ import { PhotoGallerySizeControl, type PhotoSize } from "@/components/photos/pho
 
 type FilterPanelProps = {
   state: GalleryUrlState;
+  section: "filter" | "sort" | "group";
   disabled?: boolean;
   sortSectionRef: React.RefObject<HTMLFieldSetElement | null>;
   showUploader: boolean;
@@ -44,6 +45,7 @@ type FilterPanelProps = {
 
 function FilterPanel({
   state,
+  section,
   disabled = false,
   sortSectionRef,
   showUploader,
@@ -70,7 +72,7 @@ function FilterPanel({
       disabled={disabled}
       className="rounded-2xl border border-[var(--border)] bg-black/30 p-4 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div data-gallery-section="filter" hidden={section !== "filter"} style={{ display: section === "filter" ? "grid" : "none" }} className="gap-4 sm:grid-cols-2">
         {/* Media type */}
         <fieldset>
           <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
@@ -204,6 +206,8 @@ function FilterPanel({
           </fieldset>
         ) : null}
 
+      </div>
+      <div data-gallery-section="sort" hidden={section !== "sort"} style={{ display: section === "sort" ? "grid" : "none" }} className="gap-4 sm:grid-cols-2">
         {/* Sort */}
         <fieldset id="gallery-sort-options" ref={sortSectionRef} tabIndex={-1}>
           <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
@@ -268,6 +272,8 @@ function FilterPanel({
           </div>
         </fieldset>
 
+      </div>
+      <div data-gallery-section="group" hidden={section !== "group"} style={{ display: section === "group" ? "grid" : "none" }} className="gap-4">
         {/* Group */}
         <fieldset>
           <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
@@ -316,7 +322,7 @@ function FilterPanel({
         </fieldset>
       </div>
 
-      {hasFilters ? (
+      {section === "filter" && hasFilters ? (
         <div className="mt-4 border-t border-[var(--border)] pt-3">
           <button
             type="button"
@@ -397,6 +403,7 @@ export function GalleryToolbar({
   onGroupByChange,
 }: GalleryToolbarProps) {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(() => Boolean(query || searchValue));
+  const [activeSection, setActiveSection] = useState<"filter" | "sort" | "group">("filter");
   const mobileSearchRef = useRef<HTMLInputElement>(null);
   const sortSectionRef = useRef<HTMLFieldSetElement>(null);
 
@@ -422,10 +429,22 @@ export function GalleryToolbar({
     setMobileSearchOpen(false);
   }
 
-  function handleMobileSort() {
-    if (!filtersOpen) {
-      onChangeSort();
+  function openSection(section: "filter" | "sort" | "group") {
+    if (filtersOpen && activeSection === section) {
+      onToggleFilters();
+      return;
     }
+    setActiveSection(section);
+    if (!filtersOpen) {
+      if (section === "filter") onToggleFilters();
+      if (section === "sort") onChangeSort();
+      if (section === "group") onChangeGroup();
+    }
+  }
+
+  function handleMobileSort() {
+    setActiveSection("sort");
+    if (!filtersOpen) onChangeSort();
     requestAnimationFrame(() => sortSectionRef.current?.focus());
   }
 
@@ -447,15 +466,15 @@ export function GalleryToolbar({
             </button>
             <button
               type="button"
-              onClick={onToggleFilters}
+              onClick={() => openSection("filter")}
               disabled={selectionBusy}
               className={`relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                filtersOpen
+                filtersOpen && activeSection === "filter"
                   ? "border-[var(--accent)] bg-[var(--accent)] text-black"
                   : "border-[var(--border-strong)] text-[var(--text)] hover:border-white/35 hover:bg-white/[0.08]"
               }`}
               aria-label="筛选"
-              aria-expanded={filtersOpen}
+              aria-expanded={filtersOpen && activeSection === "filter"}
               aria-controls="gallery-filter-panel"
             >
               <Filter aria-hidden="true" size={17} />
@@ -551,10 +570,12 @@ export function GalleryToolbar({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={onToggleFilters}
+                onClick={() => openSection("filter")}
                 disabled={selectionBusy}
+                aria-expanded={filtersOpen && activeSection === "filter"}
+                aria-controls="gallery-filter-panel"
                 className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                  filtersOpen
+                  filtersOpen && activeSection === "filter"
                     ? "border-[var(--accent)] bg-[var(--accent)] text-black"
                     : "border-[var(--border-strong)] text-[var(--text)] hover:border-white/35 hover:bg-white/[0.08]"
                 }`}
@@ -570,9 +591,15 @@ export function GalleryToolbar({
 
               <button
                 type="button"
-                onClick={onChangeSort}
+                onClick={() => openSection("sort")}
                 disabled={selectionBusy}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium text-[var(--text)] transition hover:border-white/35 hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-60"
+                aria-expanded={filtersOpen && activeSection === "sort"}
+                aria-controls="gallery-filter-panel"
+                className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  filtersOpen && activeSection === "sort"
+                    ? "border-[var(--accent)] bg-[var(--accent)] text-black"
+                    : "border-[var(--border-strong)] text-[var(--text)] hover:border-white/35 hover:bg-white/[0.08]"
+                }`}
               >
                 <SlidersHorizontal aria-hidden="true" size={16} />
                 排序
@@ -580,9 +607,15 @@ export function GalleryToolbar({
 
               <button
                 type="button"
-                onClick={onChangeGroup}
+                onClick={() => openSection("group")}
                 disabled={selectionBusy}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium text-[var(--text)] transition hover:border-white/35 hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-60"
+                aria-expanded={filtersOpen && activeSection === "group"}
+                aria-controls="gallery-filter-panel"
+                className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  filtersOpen && activeSection === "group"
+                    ? "border-[var(--accent)] bg-[var(--accent)] text-black"
+                    : "border-[var(--border-strong)] text-[var(--text)] hover:border-white/35 hover:bg-white/[0.08]"
+                }`}
               >
                 <Layers3 aria-hidden="true" size={16} />
                 分组
@@ -604,6 +637,7 @@ export function GalleryToolbar({
         {filtersOpen && urlState ? (
           <FilterPanel
             state={urlState}
+            section={activeSection}
             disabled={selectionBusy}
             sortSectionRef={sortSectionRef}
             showUploader={showUploaderFilter}

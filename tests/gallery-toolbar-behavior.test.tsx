@@ -259,3 +259,40 @@ describe("GalleryToolbar mobile behavior", () => {
     expect(document.activeElement).toBe(container.querySelector("#gallery-sort-options"));
   });
 });
+
+describe("GalleryToolbar desktop panels", () => {
+  it("shows only the options for the selected action and toggles it closed", () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return <GalleryToolbar
+        query="" searchValue="" filteredCount={0} totalCount={0} activeFilterCount={0}
+        hasActiveSelection={false} selectionMode={false}
+        onSearchChange={() => undefined} onClearSearch={() => undefined}
+        onToggleFilters={() => setOpen(value => !value)}
+        onChangeSort={() => setOpen(true)} onChangeGroup={() => setOpen(true)}
+        onClearFilters={() => undefined} onToggleSelectionMode={() => undefined}
+        filtersOpen={open} urlState={{ q: "", sortOrder: "desc" }}
+      />;
+    }
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mountedRoots.push(root);
+    act(() => root.render(<Harness />));
+    const button = (label: string) => Array.from(container.querySelectorAll("button")).find(
+      item => item.textContent?.trim() === label,
+    ) as HTMLButtonElement;
+    act(() => button("排序").click());
+    expect(container.querySelector('[data-gallery-section="sort"]')?.hasAttribute("hidden")).toBe(false);
+    expect(container.querySelector('[data-gallery-section="filter"]')?.hasAttribute("hidden")).toBe(true);
+    expect(container.querySelector('[data-gallery-section="group"]')?.hasAttribute("hidden")).toBe(true);
+    act(() => button("分组").click());
+    expect(container.querySelector('[data-gallery-section="group"]')?.hasAttribute("hidden")).toBe(false);
+    expect(container.querySelector('[data-gallery-section="sort"]')?.hasAttribute("hidden")).toBe(true);
+    act(() => button("筛选").click());
+    expect(container.querySelector('[data-gallery-section="filter"]')?.hasAttribute("hidden")).toBe(false);
+    expect(container.querySelector('[data-gallery-section="group"]')?.hasAttribute("hidden")).toBe(true);
+    act(() => button("筛选").click());
+    expect(container.querySelector("#gallery-filter-panel")).toBeNull();
+  });
+});
