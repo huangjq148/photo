@@ -918,12 +918,6 @@ button:disabled {
   letter-spacing: 0.04em;
 }
 
-.album-section-heading div p {
-  margin: 0.12rem 0 0;
-  color: var(--muted);
-  font-size: 0.625rem;
-}
-
 .album-photo-section .noir-glass-panel.rounded-\[2rem\] {
   border-radius: 1.5rem;
   background:

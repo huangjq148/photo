@@ -4,6 +4,34 @@ import { describe, expect, it } from "vitest";
 import { GalleryToolbar } from "@/components/photos/gallery-toolbar";
 
 describe("GalleryToolbar", () => {
+  it.each([
+    { query: "", activeFilterCount: 0, filteredCount: 4, expected: "共 4 项" },
+    { query: "", activeFilterCount: 0, filteredCount: 2, expected: "已加载 · 2 / 4" },
+    { query: "", activeFilterCount: 1, filteredCount: 4, expected: "筛选结果 · 4 项" },
+    { query: "旅行", activeFilterCount: 0, filteredCount: 2, expected: "搜索“旅行” · 2 / 4" },
+  ])("summarizes the gallery count: $expected", ({ query, activeFilterCount, filteredCount, expected }) => {
+    const noop = () => undefined;
+    const html = renderToStaticMarkup(createElement(GalleryToolbar, {
+      query,
+      searchValue: query,
+      filteredCount,
+      totalCount: 4,
+      activeFilterCount,
+      hasActiveSelection: false,
+      selectionMode: false,
+      onSearchChange: noop,
+      onClearSearch: noop,
+      onToggleFilters: noop,
+      onChangeSort: noop,
+      onChangeGroup: noop,
+      onClearFilters: noop,
+      onToggleSelectionMode: noop,
+    }));
+
+    expect(html).toContain(expected);
+    expect(html).not.toContain("全部照片 · 4 / 4");
+  });
+
   it("renders search, filter, sort, group and clear controls together", () => {
     const html = renderToStaticMarkup(
       createElement(GalleryToolbar, {

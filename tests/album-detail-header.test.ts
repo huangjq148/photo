@@ -25,7 +25,7 @@ describe("AlbumDetailHeader", () => {
 
     expect(html).toContain("家庭相册");
     expect(html).toContain("周末整理");
-    expect(html).toContain("18 张照片");
+    expect(html).not.toContain("18 张照片");
     expect(html).toContain("3 位成员");
     expect(html).toContain('aria-label="相册信息"');
     expect(html).toContain("上传新照片");

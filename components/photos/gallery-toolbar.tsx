@@ -406,6 +406,10 @@ export function GalleryToolbar({
   const [activeSection, setActiveSection] = useState<"filter" | "sort" | "group">("filter");
   const mobileSearchRef = useRef<HTMLInputElement>(null);
   const sortSectionRef = useRef<HTMLFieldSetElement>(null);
+  const resultLabel = query ? `搜索“${query}”` : activeFilterCount > 0 ? "筛选结果" : null;
+  const gallerySummary = filteredCount < totalCount
+    ? `${resultLabel ?? "已加载"} · ${filteredCount} / ${totalCount}`
+    : `${resultLabel ? `${resultLabel} · ` : "共 "}${filteredCount} 项`;
 
   useEffect(() => {
     if (query || searchValue) {
@@ -660,9 +664,7 @@ export function GalleryToolbar({
         ) : null}
 
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--muted)]">
-          <p>
-            {query ? `搜索“${query}”` : "全部照片"} · {filteredCount} / {totalCount}
-          </p>
+          <p>{gallerySummary}</p>
           {hasActiveSelection ? <p>已进入选择模式</p> : null}
         </div>
       </div>

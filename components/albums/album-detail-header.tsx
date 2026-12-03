@@ -66,7 +66,7 @@ export function AlbumDetailHeader({
                 {album.role === "owner" ? "拥有者" : "成员"}
               </span>
               <span className="album-meta-copy">
-                {album.photoCount} 张照片 · {album.memberCount} 位成员
+                {album.memberCount} 位成员
               </span>
               <Menu
                 label="相册信息"

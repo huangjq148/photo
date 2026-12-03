@@ -287,10 +287,7 @@ export function AlbumDetail({ albumId }: { albumId: string }) {
       <section className="album-photo-section space-y-4 sm:space-y-5">
         <div className="album-section-heading">
           <p className="album-section-index">02</p>
-          <div>
-            <h2>照片</h2>
-            <p>{album.photoCount} 个影像瞬间</p>
-          </div>
+          <h2>照片</h2>
           <span aria-hidden="true" />
         </div>
         <PhotoGallery
