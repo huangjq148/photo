@@ -626,6 +626,12 @@ button:disabled {
 }
 
 @media (hover: none) {
+  /* Keep photo thumbnails out of the backdrop-filter layer on touch browsers. */
+  .photo-gallery-card {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+
   .noir-glass-panel:active,
   .noir-glass-chip:active {
     border-color: var(--border-strong);

@@ -417,7 +417,7 @@ export function PhotoGalleryCard({
 
   return (
     <article
-      className={`group relative mb-4 rounded-2xl noir-glass-panel transition hover:-translate-y-0.5 hover:border-[var(--border-strong)] ${
+      className={`photo-gallery-card group relative mb-4 rounded-2xl noir-glass-panel transition hover:-translate-y-0.5 hover:border-[var(--border-strong)] ${
         waterfall ? "break-inside-avoid" : ""
       }`}
     >
