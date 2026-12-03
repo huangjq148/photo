@@ -29,6 +29,13 @@ export function AlbumDetailHeader({
   onManage,
   onShare,
 }: AlbumDetailHeaderProps) {
+  const desktopActions = [
+    { label: "上传新照片", Icon: Upload, onClick: onUploadNew, primary: true },
+    { label: "从全部照片添加", Icon: FolderPlus, onClick: onAddFromAllPhotos },
+    { label: "管理", Icon: Settings, onClick: onManage },
+    { label: "公开分享", Icon: Share2, onClick: onShare },
+  ];
+
   return (
     <section className="album-detail-hero">
       <div className="album-hero-top">
@@ -132,39 +139,20 @@ export function AlbumDetailHeader({
           />
         </div>
 
-        <div className="album-desktop-actions hidden sm:flex">
-          <button
-            type="button"
-            onClick={onUploadNew}
-            className="album-primary-action"
-          >
-            <Upload aria-hidden="true" size={17} />
-            上传新照片
-          </button>
-          <button
-            type="button"
-            onClick={onAddFromAllPhotos}
-            className="album-secondary-action"
-          >
-            <FolderPlus aria-hidden="true" size={17} />
-            从全部照片添加
-          </button>
-          <button
-            type="button"
-            onClick={onManage}
-            className="album-secondary-action"
-          >
-            <Settings aria-hidden="true" size={17} />
-            管理
-          </button>
-          <button
-            type="button"
-            onClick={onShare}
-            className="album-secondary-action"
-          >
-            <Share2 aria-hidden="true" size={17} />
-            公开分享
-          </button>
+        <div className="album-desktop-actions hidden sm:flex" role="group" aria-label="相册操作">
+          {desktopActions.map(({ label, Icon, onClick, primary }) => (
+            <div key={label} className="album-action-slot">
+              <button
+                type="button"
+                onClick={onClick}
+                aria-label={label}
+                className={`album-header-icon ${primary ? "album-primary-action" : "album-icon-action"}`}
+              >
+                <Icon aria-hidden="true" size={18} />
+              </button>
+              <span role="tooltip" className="album-action-tooltip">{label}</span>
+            </div>
+          ))}
         </div>
       </div>
     </section>

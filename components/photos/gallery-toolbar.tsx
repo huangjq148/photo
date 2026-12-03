@@ -541,24 +541,24 @@ export function GalleryToolbar({
         </div>
 
         <div className="hidden sm:block">
-          <div className="grid gap-3">
-            <label className="block">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="block min-w-0 flex-[0_1_18rem]">
               <span className="sr-only">搜索照片和视频</span>
-              <div className="flex items-center gap-2 rounded-2xl noir-glass-chip px-4 py-3">
-                <Search aria-hidden="true" size={16} className="text-[var(--muted)]" />
+              <div className="gallery-desktop-search flex h-10 items-center gap-2 rounded-lg px-3">
+                <Search aria-hidden="true" size={15} className="shrink-0 text-[var(--muted)]" />
                 <input
                   value={searchValue}
                   onChange={(event) => onSearchChange(event.target.value)}
                   placeholder="搜索名称或原始文件名"
                   disabled={selectionBusy}
-                  className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] placeholder:text-[var(--muted)] disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 {searchValue ? (
                   <button
                     type="button"
                     onClick={onClearSearch}
                     disabled={selectionBusy}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-white/[0.08] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--muted)] transition hover:bg-white/[0.08] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-60"
                     aria-label="清空搜索"
                   >
                     <X aria-hidden="true" size={14} />
@@ -630,6 +630,12 @@ export function GalleryToolbar({
                 清空条件
               </button>
             </div>
+
+            {photoSize && onPhotoSizeChange ? (
+              <div className="ml-auto w-fit shrink-0">
+                <PhotoGallerySizeControl value={photoSize} onChange={onPhotoSizeChange} compact />
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -657,14 +663,8 @@ export function GalleryToolbar({
           <p>
             {query ? `搜索“${query}”` : "全部照片"} · {filteredCount} / {totalCount}
           </p>
-          <p>{hasActiveSelection ? "已进入选择模式" : "选择、筛选和排序会保留当前上下文"}</p>
+          {hasActiveSelection ? <p>已进入选择模式</p> : null}
         </div>
-
-        {photoSize && onPhotoSizeChange ? (
-          <div className="hidden rounded-2xl border border-[var(--border)] bg-black/35 p-3 sm:block">
-            <PhotoGallerySizeControl value={photoSize} onChange={onPhotoSizeChange} compact />
-          </div>
-        ) : null}
       </div>
     </section>
   );

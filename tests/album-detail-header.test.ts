@@ -34,6 +34,10 @@ describe("AlbumDetailHeader", () => {
     expect(html).toContain("公开分享");
     expect(html).toContain("sm:hidden");
     expect(html).toContain("hidden sm:flex");
+    for (const label of ["上传新照片", "从全部照片添加", "管理", "公开分享"]) {
+      expect(html).toContain(`aria-label="${label}" class="album-header-icon`);
+      expect(html).toContain(`role="tooltip" class="album-action-tooltip">${label}</span>`);
+    }
     expect(html).toContain('aria-label="从全部照片添加"');
     expect(html).toContain('aria-label="更多相册操作"');
     expect(html).toMatch(

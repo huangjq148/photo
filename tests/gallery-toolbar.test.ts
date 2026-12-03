@@ -21,6 +21,8 @@ describe("GalleryToolbar", () => {
         onChangeGroup: () => undefined,
         onClearFilters: () => undefined,
         onToggleSelectionMode: () => undefined,
+        photoSize: "medium",
+        onPhotoSizeChange: () => undefined,
         filtersOpen: true,
         urlState: {
           q: "旅行",
@@ -43,6 +45,7 @@ describe("GalleryToolbar", () => {
     expect(html).toContain("排序");
     expect(html).toContain("分组");
     expect(html).toContain("清空条件");
+    expect(html).toMatch(/清空条件[\s\S]*aria-label="图片尺寸"[\s\S]*id="gallery-filter-panel"/);
     expect(html).toContain("12 / 48");
   });
 

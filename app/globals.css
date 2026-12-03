@@ -801,7 +801,6 @@ button:disabled {
 }
 
 .album-primary-action,
-.album-secondary-action,
 .album-icon-action {
   display: inline-flex;
   min-height: 2.75rem;
@@ -826,15 +825,10 @@ button:disabled {
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
 }
 
-.album-secondary-action,
 .album-icon-action {
   border: 1px solid var(--border-strong);
   color: var(--text);
   background: rgba(255, 255, 255, 0.025);
-}
-
-.album-secondary-action {
-  padding: 0 1rem;
 }
 
 .album-icon-action {
@@ -843,15 +837,51 @@ button:disabled {
 }
 
 .album-primary-action:hover,
-.album-secondary-action:hover,
 .album-icon-action:hover {
   transform: translateY(-1px);
 }
 
-.album-secondary-action:hover,
 .album-icon-action:hover {
   border-color: rgba(255, 255, 255, 0.34);
   background: rgba(255, 255, 255, 0.065);
+}
+
+.album-action-slot {
+  position: relative;
+  display: flex;
+}
+
+.album-header-icon {
+  width: 2.75rem;
+  padding: 0;
+  border-radius: 0.8rem;
+}
+
+.album-action-tooltip {
+  position: absolute;
+  z-index: 2;
+  bottom: 100%;
+  left: 50%;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.45rem;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+.album-action-slot:has(> :focus-visible) .album-action-tooltip {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .album-action-slot:hover .album-action-tooltip {
+    visibility: visible;
+  }
 }
 
 .album-more-action {
@@ -925,6 +955,21 @@ button:disabled {
   letter-spacing: 0.01em;
 }
 
+.gallery-desktop-search {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.gallery-desktop-search:focus-within {
+  border-color: color-mix(in srgb, var(--film) 62%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--film) 15%, transparent);
+}
+
+.gallery-desktop-search input:focus-visible {
+  outline: none;
+}
+
 @media (min-width: 640px) {
   .album-mobile-actions {
     display: none;
@@ -939,8 +984,9 @@ button:disabled {
     border-radius: 1.5rem;
   }
 
-  .album-desktop-actions {
-    flex-wrap: wrap;
+  .album-hero-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
   }
 }
 
@@ -950,19 +996,12 @@ button:disabled {
   }
 
   .album-hero-grid {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
     gap: 1.5rem;
     margin-top: 0.25rem;
   }
 
   .album-title-row h1 {
     font-size: clamp(2rem, 3.4vw, 3.25rem);
-  }
-
-  .album-desktop-actions {
-    max-width: 29rem;
-    justify-content: flex-end;
   }
 
   .album-primary-action {
@@ -1006,7 +1045,6 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   .album-back-link,
   .album-primary-action,
-  .album-secondary-action,
   .album-icon-action {
     transition: none;
   }
