@@ -281,13 +281,13 @@ export function MapGallery() {
             <div className="map-search-row">
               <label className="map-search-field">
                 <span className="sr-only">搜索照片、相册或坐标</span>
-                <Search aria-hidden="true" size={17} />
-              <input
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-                placeholder="搜索照片、相册或坐标"
-                  className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)]"
-              />
+                <Search aria-hidden="true" size={17} className="shrink-0" />
+                <input
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
+                  placeholder="搜索照片、相册或坐标"
+                  className="h-full min-w-0 flex-1 bg-transparent text-base text-[var(--text)] placeholder:text-[var(--muted)] sm:text-sm"
+                />
               </label>
               <button
                 type="button"

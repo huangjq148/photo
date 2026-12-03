@@ -1393,18 +1393,37 @@ button:disabled {
   align-items: center;
   gap: 0.65rem;
   border: 1px solid var(--border);
-  border-radius: 0.65rem;
+  border-radius: 0.75rem;
   padding: 0 0.85rem;
   color: var(--muted);
   background: var(--surface-strong);
   transition:
     border-color 160ms ease,
-    box-shadow 160ms ease;
+    background-color 160ms ease;
+}
+
+.map-search-field:hover {
+  border-color: var(--border-strong);
 }
 
 .map-search-field:focus-within {
-  border-color: rgba(214, 180, 108, 0.62);
-  box-shadow: 0 0 0 2px rgba(214, 180, 108, 0.12);
+  border-color: var(--film);
+  background: #171613;
+}
+
+.map-search-field:focus-within > svg {
+  color: var(--film);
+}
+
+.map-search-field > input:focus-visible {
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  .map-search-field:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .map-filter-toggle {
