@@ -920,6 +920,10 @@ button:disabled {
 }
 
 @media (min-width: 640px) {
+  .album-mobile-actions {
+    display: none;
+  }
+
   .album-detail-page {
     padding-bottom: 3.5rem;
   }
