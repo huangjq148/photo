@@ -164,12 +164,16 @@ export function UploadDropzone({
     }
   }
 
-  function openPicker() {
-    if (disabled) {
-      return;
-    }
+  function openPicker(source: "album" | "files") {
+    const input = inputRef.current;
+    if (disabled || !input) return;
 
-    inputRef.current?.click();
+    if (source === "album") {
+      input.accept = SUPPORTED_INPUT_ACCEPT;
+    } else {
+      input.removeAttribute("accept");
+    }
+    input.click();
   }
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
@@ -203,15 +207,15 @@ export function UploadDropzone({
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled}
       aria-label="上传文件区域"
-      onClick={openPicker}
+      onClick={() => openPicker("files")}
       onKeyDown={(event) => {
-        if (disabled) {
+        if (disabled || event.target !== event.currentTarget) {
           return;
         }
 
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          openPicker();
+          openPicker("files");
         }
       }}
       onDragEnter={(event) => {
@@ -248,6 +252,8 @@ export function UploadDropzone({
         multiple
         accept={SUPPORTED_INPUT_ACCEPT}
         disabled={disabled}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
         onChange={handleInputChange}
         className="sr-only"
       />
@@ -269,17 +275,30 @@ export function UploadDropzone({
           <span className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--muted-strong)]">
             {formatAcceptedText(selectedCount)}
           </span>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={(event) => {
-              event.stopPropagation();
-              openPicker();
-            }}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-sm font-bold text-black transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            选择文件
-          </button>
+          <div className="flex flex-wrap gap-2 sm:justify-end">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={(event) => {
+                event.stopPropagation();
+                openPicker("album");
+              }}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border-strong)] px-4 text-sm font-semibold text-[var(--text)] transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              从相册选择
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={(event) => {
+                event.stopPropagation();
+                openPicker("files");
+              }}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-sm font-bold text-black transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              从文件管理器选择
+            </button>
+          </div>
         </div>
       </div>
 
