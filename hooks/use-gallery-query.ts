@@ -160,10 +160,10 @@ export function galleryUrlStateToParams(state: GalleryUrlState): URLSearchParams
 
 type UseGalleryQueryOptions = {
   initialSearch?: string;
-  onCommit: (value: string) => void;
+  onCommit?: (value: string) => void;
 };
 
-export function useGalleryQuery({ initialSearch = "", onCommit }: UseGalleryQueryOptions) {
+export function useGalleryQuery({ initialSearch = "", onCommit }: UseGalleryQueryOptions = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -183,7 +183,7 @@ export function useGalleryQuery({ initialSearch = "", onCommit }: UseGalleryQuer
   useEffect(() => {
     const controller = createGalleryQueryController({
       onCommit: (value) => {
-        onCommit(value);
+        onCommit?.(value);
         const current = parseGalleryUrlState(searchParams);
         current.q = value;
         const next = galleryUrlStateToParams(current);

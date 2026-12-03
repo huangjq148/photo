@@ -26,6 +26,7 @@ type AlbumDetailData = {
   previewUrl: string | null;
   isDefault: boolean;
   isImmutable: boolean;
+  canUpload: boolean;
   isChildAlbum: boolean;
   childBirthDate: string | null;
   photoCount: number;
@@ -267,12 +268,15 @@ export function AlbumDetail({ albumId }: { albumId: string }) {
     );
   }
 
+  const uploadNew = () => openUpload({ albumId });
+  const addFromAllPhotos = () => setShowAddPhotos(true);
+
   return (
     <div className="album-detail-view space-y-7 sm:space-y-10">
       <AlbumDetailHeader
         album={album}
-        onUploadNew={() => openUpload({ albumId })}
-        onAddFromAllPhotos={() => setShowAddPhotos(true)}
+        onUploadNew={uploadNew}
+        onAddFromAllPhotos={addFromAllPhotos}
         onManage={() => {
           setFormError(null);
           setEditName(album.name);
@@ -303,6 +307,8 @@ export function AlbumDetail({ albumId }: { albumId: string }) {
           photoSize={photoSize}
           onPhotoSizeChange={setPhotoSize}
           childBirthDate={album.childBirthDate}
+          onUploadNew={album.canUpload ? uploadNew : undefined}
+          onAddFromAllPhotos={album.canUpload && !album.isDefault ? addFromAllPhotos : undefined}
         />
       </section>
 

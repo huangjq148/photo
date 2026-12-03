@@ -117,9 +117,13 @@ describe("album library", () => {
 
     const ownerAlbums = await getUserAlbums(prisma, owner.id);
     expect(ownerAlbums[0]?.canUpload).toBe(true);
+    const ownerDetail = await getAlbumDetail(prisma, { albumId: album.id, userId: owner.id });
+    expect(ownerDetail.canUpload).toBe(true);
 
     const readerAlbums = await getUserAlbums(prisma, reader.id);
     expect(readerAlbums[0]?.canUpload).toBe(false);
+    const readerDetail = await getAlbumDetail(prisma, { albumId: album.id, userId: reader.id });
+    expect(readerDetail.canUpload).toBe(false);
   });
 
   it("paginates default album results with cursor support and excludes photos already in the target album", async () => {

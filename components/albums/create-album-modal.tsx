@@ -8,6 +8,7 @@ type CreateAlbumModalProps = {
   name: string;
   description: string;
   creating: boolean;
+  error?: string | null;
   onNameChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
   onCreate: () => void;
@@ -19,6 +20,7 @@ export function CreateAlbumModal({
   name,
   description,
   creating,
+  error,
   onNameChange,
   onDescriptionChange,
   onCreate,
@@ -81,6 +83,7 @@ export function CreateAlbumModal({
             className="mt-2 w-full resize-none rounded-lg border border-[var(--border)] bg-black px-4 py-3 text-[var(--text)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--film)]"
           />
         </label>
+        {error ? <p role="alert" className="text-sm text-[var(--danger)]">{error}</p> : null}
       </form>
     </Modal>
   );

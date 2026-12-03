@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { GlobalUploadDialog, type UploadAlbum } from "@/components/upload/global-upload-dialog";
 
 type UploadLaunchOptions = {
@@ -30,6 +30,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const [requestedAlbumId, setRequestedAlbumId] = useState<string | null>(null);
   const [albums, setAlbums] = useState<UploadAlbum[]>([]);
   const [loadingAlbums, setLoadingAlbums] = useState(false);
+  const albumRequest = useRef(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
@@ -37,6 +38,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const [createAlbumName, setCreateAlbumName] = useState("");
   const [createAlbumDescription, setCreateAlbumDescription] = useState("");
   const [creatingAlbum, setCreatingAlbum] = useState(false);
+  const [createAlbumError, setCreateAlbumError] = useState<string | null>(null);
 
   const [uploadRevision, setUploadRevision] = useState(0);
   const handleUploaded = useCallback(() => {
@@ -44,35 +46,46 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   }, []);
 
   function openUpload(options?: UploadLaunchOptions) {
+    if (open) return;
     setRequestedAlbumId(options?.albumId ?? null);
     setOpen(true);
   }
 
-  function closeUpload() {
+  const closeCreateAlbum = useCallback(() => {
+    setShowCreateAlbum(false);
+    setCreateAlbumError(null);
+  }, []);
+
+  const closeUpload = useCallback(() => {
+    albumRequest.current += 1;
     setOpen(false);
     setRequestedAlbumId(null);
     setSearch("");
     setSelectedAlbumId(null);
+    setLoadingAlbums(false);
     setLoadError(null);
-    setShowCreateAlbum(false);
+    closeCreateAlbum();
     setCreateAlbumName("");
     setCreateAlbumDescription("");
-  }
+  }, [closeCreateAlbum]);
 
   async function refreshAlbums(preferredAlbumId: string | null = requestedAlbumId) {
+    const request = ++albumRequest.current;
     setLoadingAlbums(true);
     setLoadError(null);
 
     try {
       const nextAlbums = await fetchUploadAlbums();
+      if (request !== albumRequest.current) return;
       setAlbums(nextAlbums);
       setSelectedAlbumId(selectInitialUploadAlbum(nextAlbums, preferredAlbumId));
     } catch (error) {
+      if (request !== albumRequest.current) return;
       setAlbums([]);
       setSelectedAlbumId(null);
       setLoadError(error instanceof Error ? error.message : "加载可上传相册失败");
     } finally {
-      setLoadingAlbums(false);
+      if (request === albumRequest.current) setLoadingAlbums(false);
     }
   }
 
@@ -85,11 +98,12 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   }, [open, requestedAlbumId]);
 
   async function handleCreateAlbum() {
-    if (!createAlbumName.trim()) {
+    if (creatingAlbum || !createAlbumName.trim()) {
       return;
     }
 
     setCreatingAlbum(true);
+    setCreateAlbumError(null);
     try {
       const response = await fetch("/api/albums", {
         method: "POST",
@@ -104,12 +118,12 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         throw new Error(json.error ?? "创建相册失败");
       }
 
-      setShowCreateAlbum(false);
+      closeCreateAlbum();
       setCreateAlbumName("");
       setCreateAlbumDescription("");
       await refreshAlbums(json.data.id as string);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "创建相册失败");
+      setCreateAlbumError(error instanceof Error ? error.message : "创建相册失败");
     } finally {
       setCreatingAlbum(false);
     }
@@ -134,11 +148,15 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         createAlbumName={createAlbumName}
         createAlbumDescription={createAlbumDescription}
         creatingAlbum={creatingAlbum}
+        createAlbumError={createAlbumError}
         onClose={closeUpload}
         onSearchChange={setSearch}
         onSelectAlbum={setSelectedAlbumId}
-        onOpenCreateAlbum={() => setShowCreateAlbum(true)}
-        onCreateAlbumClose={() => setShowCreateAlbum(false)}
+        onOpenCreateAlbum={() => {
+          setCreateAlbumError(null);
+          setShowCreateAlbum(true);
+        }}
+        onCreateAlbumClose={closeCreateAlbum}
         onCreateAlbumNameChange={setCreateAlbumName}
         onCreateAlbumDescriptionChange={setCreateAlbumDescription}
         onCreateAlbum={handleCreateAlbum}

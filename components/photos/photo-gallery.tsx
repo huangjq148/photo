@@ -60,6 +60,8 @@ type PhotoGalleryProps = {
   photoSize: PhotoSize;
   onPhotoSizeChange: (value: PhotoSize) => void;
   isDefaultAlbum?: boolean;
+  onUploadNew?: () => void;
+  onAddFromAllPhotos?: () => void;
 };
 
 type BatchSelectionResult<Failure extends { id: string }> = {
@@ -303,8 +305,9 @@ export function PhotoGallery({
   photoSize,
   onPhotoSizeChange,
   isDefaultAlbum = false,
+  onUploadNew,
+  onAddFromAllPhotos,
 }: PhotoGalleryProps) {
-  const [committedKeyword, setCommittedKeyword] = useState("");
   const [items, setItems] = useState<PhotoItem[]>([]);
   const initialPreferences = useMemo(() => loadGalleryPreferences(), []);
   const [layoutMode, setLayoutMode] = useState<GalleryLayoutMode>(initialPreferences.layoutMode);
@@ -320,11 +323,10 @@ export function PhotoGallery({
   const message = useMessage();
   const selection = useSelection();
   const [explicitSelectionMode, setExplicitSelectionMode] = useState(false);
-  const galleryQuery = useGalleryQuery({
-    onCommit: setCommittedKeyword,
-  });
+  const galleryQuery = useGalleryQuery();
 
   const urlState = galleryQuery.urlState;
+  const committedKeyword = urlState.q;
   const urlStateRef = useRef<GalleryUrlState>(urlState);
   urlStateRef.current = urlState;
 
@@ -854,11 +856,6 @@ export function PhotoGallery({
     }
   }
 
-  // Build navigation items for fullscreen prev/next switching
-  const navigableItems = useMemo<ImageViewerNavigationItem[]>(() => {
-    return buildMediaViewerNavigationItems(items);
-  }, [items]);
-
   const groupedPhotos = useMemo(() => {
     if (effectiveGroupMode === "none") return null;
     return groupPhotos(items, effectiveGroupMode as GroupMode, {
@@ -866,6 +863,41 @@ export function PhotoGallery({
       sortOrder: urlState.sortOrder,
     });
   }, [items, effectiveGroupMode, urlState.sortBy, urlState.sortOrder]);
+
+  const navigableItems = useMemo<ImageViewerNavigationItem[]>(() => {
+    const displayedItems = groupedPhotos ? Array.from(groupedPhotos.values()).flat() : items;
+    return buildMediaViewerNavigationItems(displayedItems);
+  }, [groupedPhotos, items]);
+
+  const clearFilters = () => applySelectionSensitiveQueryChange(galleryQuery.clearFilters);
+  const hasFilters = galleryQuery.activeFilterCount > 0;
+  let emptyState;
+  if (committedKeyword) {
+    emptyState = (
+      <GalleryEmptyState
+        reason="search"
+        onPrimaryAction={handleClearSearch}
+        primaryActionLabel="清空搜索"
+        onSecondaryAction={hasFilters ? clearFilters : undefined}
+        secondaryActionLabel="清空筛选"
+      />
+    );
+  } else if (hasFilters) {
+    emptyState = (
+      <GalleryEmptyState reason="filter" onPrimaryAction={clearFilters} primaryActionLabel="清空筛选" />
+    );
+  } else {
+    emptyState = (
+      <GalleryEmptyState
+        reason="empty"
+        description={onUploadNew ? "添加照片或视频后会显示在这里。" : "有新内容时会显示在这里。"}
+        onPrimaryAction={onUploadNew}
+        primaryActionLabel="上传照片"
+        onSecondaryAction={onAddFromAllPhotos}
+        secondaryActionLabel="从全部照片添加"
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -893,7 +925,7 @@ export function PhotoGallery({
           if (!canApplySelectionSensitiveQueryChange(selectionBusy)) return;
           setFiltersOpen((current) => resolveGalleryPanelOpenState(current, "showGroup"));
         }}
-        onClearFilters={() => applySelectionSensitiveQueryChange(galleryQuery.clearFilters)}
+        onClearFilters={clearFilters}
         onToggleSelectionMode={() => {
           if (selectionMode) {
             exitSelectionMode();
@@ -942,21 +974,7 @@ export function PhotoGallery({
             primaryActionLabel="重新加载"
           />
         }
-        empty={
-          <GalleryEmptyState
-            reason={committedKeyword ? "search" : "empty"}
-            onPrimaryAction={() => {
-              if (committedKeyword) {
-                handleClearSearch();
-                return;
-              }
-              void reload();
-            }}
-            primaryActionLabel={committedKeyword ? "清空搜索" : "重新加载"}
-            secondaryActionLabel={committedKeyword ? "清空搜索" : undefined}
-            onSecondaryAction={committedKeyword ? handleClearSearch : undefined}
-          />
-        }
+        empty={emptyState}
       >
         <PhotoGalleryFloatTools
           showTakenAt={showTakenAt}

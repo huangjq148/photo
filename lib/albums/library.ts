@@ -38,6 +38,7 @@ export type AlbumDetail = {
   previewUrl: string | null;
   isDefault: boolean;
   isImmutable: boolean;
+  canUpload: boolean;
   photoCount: number;
   memberCount: number;
   role: string;
@@ -289,6 +290,7 @@ export async function getAlbumDetail(
     previewUrl: album.coverPhoto?.preview_url ?? null,
     isDefault: album.is_default,
     isImmutable: album.is_immutable,
+    canUpload: membership.role === "owner" || membership.can_upload,
     photoCount: album._count.photos,
     memberCount: album._count.members,
     role: membership.role,

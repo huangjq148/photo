@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Search, X } from "lucide-react";
 import { AlbumCard } from "@/components/albums/album-card";
 import { CreateAlbumModal } from "@/components/albums/create-album-modal";
 import { useUpload } from "@/components/upload/upload-provider";
@@ -29,11 +30,20 @@ export function AlbumList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
+  const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const message = useMessage();
+  const searchTerm = search.trim().toLowerCase();
+  const visibleAlbums = albums.filter((album) => album.name.toLowerCase().includes(searchTerm));
+
+  const closeCreate = useCallback(() => {
+    setShowCreate(false);
+    setCreateError(null);
+  }, []);
 
   async function load() {
     const sequence = ++loadSequence.current;
@@ -63,8 +73,9 @@ export function AlbumList() {
   }, [uploadRevision]);
 
   async function createAlbum() {
-    if (!newName.trim()) return;
+    if (creating || !newName.trim()) return;
     setCreating(true);
+    setCreateError(null);
     try {
       const response = await fetch("/api/albums", {
         method: "POST",
@@ -73,17 +84,15 @@ export function AlbumList() {
       });
       if (!response.ok) {
         const json = await response.json();
-        throw new Error(json.error ?? "Failed to create album");
+        throw new Error(json.error ?? "创建相册失败，请重试");
       }
       setNewName("");
       setNewDesc("");
-      setShowCreate(false);
+      closeCreate();
       message.success("相册已创建");
       await load();
     } catch (err) {
-      const text = err instanceof Error ? err.message : "Failed to create album";
-      setError(text);
-      message.error(text);
+      setCreateError(err instanceof Error ? err.message : "创建相册失败，请重试");
     } finally {
       setCreating(false);
     }
@@ -136,15 +145,41 @@ export function AlbumList() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <p className="text-sm font-medium text-[var(--film)]">ALBUMS / {albums.length}</p>
-        <button
-          type="button"
-          onClick={() => setShowCreate(true)}
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-sm font-bold text-black transition hover:bg-white sm:w-auto"
-        >
-          创建新相册
-        </button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm font-medium text-[var(--film)]">ALBUMS / {visibleAlbums.length}</p>
+        <div className="flex flex-wrap gap-2">
+          <div className="flex min-h-11 min-w-0 flex-[1_1_12rem] items-center gap-2 rounded-lg border border-[var(--border)] px-3 focus-within:border-[var(--film)] sm:w-64">
+            <Search size={16} aria-hidden="true" className="shrink-0 text-[var(--muted)]" />
+            <input
+              type="search"
+              aria-label="搜索相册"
+              placeholder="搜索相册名称"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)] [&::-webkit-search-cancel-button]:hidden"
+            />
+            {search ? (
+              <button
+                type="button"
+                aria-label="清空搜索"
+                onClick={() => setSearch("")}
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-white/[0.08] hover:text-[var(--text)]"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setCreateError(null);
+              setShowCreate(true);
+            }}
+            className="inline-flex min-h-11 grow items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-sm font-bold text-black transition hover:bg-white sm:grow-0"
+          >
+            创建新相册
+          </button>
+        </div>
       </div>
 
       <CreateAlbumModal
@@ -152,19 +187,20 @@ export function AlbumList() {
         name={newName}
         description={newDesc}
         creating={creating}
+        error={createError}
         onNameChange={setNewName}
         onDescriptionChange={setNewDesc}
         onCreate={() => void createAlbum()}
-        onClose={() => setShowCreate(false)}
+        onClose={closeCreate}
       />
 
-      {albums.length === 0 ? (
+      {visibleAlbums.length === 0 ? (
         <div className="noir-glass-panel rounded-2xl p-6 text-[var(--muted)]">
-          暂无相册，创建一个开始吧！
+          {albums.length > 0 ? "没有找到匹配的相册" : "暂无相册，创建一个开始吧！"}
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-          {albums.map((album) => (
+          {visibleAlbums.map((album) => (
             <AlbumCard
               key={album.id}
               albumId={album.id}

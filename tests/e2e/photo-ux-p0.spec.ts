@@ -150,7 +150,8 @@ test.describe.serial("photo UX P0", () => {
     await page.goto(`/albums/${targetAlbumId}`);
     await expect(page.getByRole("heading", { name: targetAlbumName })).toBeVisible();
 
-    await page.getByRole("button", { name: "从全部照片添加" }).click();
+    const desktopAlbumActions = page.getByRole("group", { name: "相册操作" });
+    await desktopAlbumActions.getByRole("button", { name: "从全部照片添加" }).click();
     const addDialog = page.getByRole("dialog", { name: "从全部照片中添加" });
     await expect(addDialog).toBeVisible();
 
@@ -220,7 +221,7 @@ test.describe.serial("photo UX P0", () => {
     expect(hasHorizontalOverflow).toBe(false);
 
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(page.getByRole("button", { name: "从全部照片添加", exact: true })).toBeVisible();
+    await expect(desktopAlbumActions.getByRole("button", { name: "从全部照片添加" })).toBeVisible();
     await expect(page.getByRole("button", { name: "管理", exact: true })).toBeVisible();
     const desktopPhotoMenu = photoCard.getByRole("button", { name: "更多操作" });
     await photoCard.hover();
@@ -254,6 +255,6 @@ test.describe.serial("photo UX P0", () => {
     await expect(manageDialog.getByRole("alert")).toContainText("保存失败，请稍后重试");
     await expect(nameInput).toHaveValue(updatedAlbumName);
     await expect(page.getByRole("heading", { name: targetAlbumName })).toBeVisible();
-    await expect(page.getByRole("button", { name: "从全部照片添加" })).toBeVisible();
+    await expect(desktopAlbumActions.getByRole("button", { name: "从全部照片添加" })).toBeVisible();
   });
 });

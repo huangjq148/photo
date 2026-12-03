@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FolderPlus, Upload } from "lucide-react";
 import { CreateAlbumModal } from "@/components/albums/create-album-modal";
 import { Modal } from "@/components/ui/modal";
 import { UploadDropzone } from "@/components/upload/upload-dropzone";
-import { UploadQueue } from "@/components/upload/upload-queue";
+import { shouldConfirmUploadDialogClose, UploadQueue } from "@/components/upload/upload-queue";
 import {
   createInitialState,
   createUploadQueueController,
@@ -32,6 +32,7 @@ type GlobalUploadDialogProps = {
   createAlbumName: string;
   createAlbumDescription: string;
   creatingAlbum: boolean;
+  createAlbumError?: string | null;
   onClose: () => void;
   onSearchChange: (value: string) => void;
   onSelectAlbum: (albumId: string) => void;
@@ -60,6 +61,7 @@ export function GlobalUploadDialog({
   createAlbumName,
   createAlbumDescription,
   creatingAlbum,
+  createAlbumError,
   onClose,
   onSearchChange,
   onSelectAlbum,
@@ -77,6 +79,8 @@ export function GlobalUploadDialog({
   const selectedAlbum = selectedAlbumId ? albums.find((album) => album.id === selectedAlbumId) ?? null : null;
   const controllerRef = useRef<UploadQueueController | null>(null);
   const [queueState, setQueueState] = useState<UploadQueueState>(createInitialState());
+  const targetLocked = shouldConfirmUploadDialogClose(queueState.items);
+  const targetChanging = loadingAlbums || showCreateAlbum || creatingAlbum;
 
   useEffect(() => {
     const currentController = controllerRef.current;
@@ -130,10 +134,12 @@ export function GlobalUploadDialog({
     controllerRef.current?.remove(itemId);
   }
 
-  function requestClose() {
-    const hasPending = queueState.items.some((item) => item.status === "queued" || item.status === "uploading");
-    if (hasPending) {
-      const hasUploading = queueState.items.some((item) => item.status === "uploading");
+  const requestClose = useCallback(() => {
+    if (creatingAlbum) return;
+
+    const items = controllerRef.current?.getState().items ?? [];
+    if (shouldConfirmUploadDialogClose(items)) {
+      const hasUploading = items.some((item) => item.status === "uploading");
       const confirmed =
         typeof window === "undefined"
           ? true
@@ -149,7 +155,7 @@ export function GlobalUploadDialog({
     }
 
     onClose();
-  }
+  }, [creatingAlbum, onClose]);
 
   return (
     <>
@@ -159,12 +165,15 @@ export function GlobalUploadDialog({
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-medium text-[var(--text)]">目标相册</p>
-                <p className="mt-1 text-xs text-[var(--muted)]">媒体会先进入“全部照片”，并同时添加到这里</p>
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  {targetLocked ? "本批文件处理完成后可以切换相册" : "媒体会先进入“全部照片”，并同时添加到这里"}
+                </p>
               </div>
               <button
                 type="button"
+                disabled={targetLocked || targetChanging}
                 onClick={onOpenCreateAlbum}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-bold text-[var(--text)] transition hover:border-white/35 hover:bg-white/[0.08]"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-bold text-[var(--text)] transition enabled:hover:border-white/35 enabled:hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <FolderPlus aria-hidden="true" size={16} />
                 新建相册
@@ -197,11 +206,13 @@ export function GlobalUploadDialog({
                     <button
                       key={album.id}
                       type="button"
+                      disabled={targetChanging || (targetLocked && !selected)}
+                      aria-pressed={selected}
                       onClick={() => onSelectAlbum(album.id)}
-                      className={`rounded-xl border px-4 py-3 text-left transition ${
+                      className={`rounded-xl border px-4 py-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
                         selected
                           ? "border-[var(--accent)] bg-[var(--accent)]/10"
-                          : "border-[var(--border)] bg-black/50 hover:border-white/30"
+                          : "border-[var(--border)] bg-black/50 enabled:hover:border-white/30"
                       }`}
                     >
                       <div className="flex items-center gap-2">
@@ -230,14 +241,16 @@ export function GlobalUploadDialog({
                 <Upload aria-hidden="true" size={16} />
                 {selectedAlbum.name}
               </div>
-              <UploadDropzone disabled={false} onFiles={handleFiles} />
-              <UploadQueue
-                items={queueState.items}
-                onRetryItem={handleRetryItem}
-                onRetryAllFailed={handleRetryAllFailed}
-                onRemoveItem={handleRemoveItem}
-                onCancelItem={handleRemoveItem}
-              />
+              <fieldset disabled={targetChanging} className="min-w-0 space-y-4 disabled:opacity-60">
+                <UploadDropzone disabled={targetChanging} onFiles={handleFiles} />
+                <UploadQueue
+                  items={queueState.items}
+                  onRetryItem={handleRetryItem}
+                  onRetryAllFailed={handleRetryAllFailed}
+                  onRemoveItem={handleRemoveItem}
+                  onCancelItem={handleRemoveItem}
+                />
+              </fieldset>
               <p className="text-sm text-[var(--muted)]">上传的照片将进入你的&quot;全部照片&quot;相册，并自动添加到当前相册。</p>
             </section>
           ) : (
@@ -253,6 +266,7 @@ export function GlobalUploadDialog({
         name={createAlbumName}
         description={createAlbumDescription}
         creating={creatingAlbum}
+        error={createAlbumError}
         onNameChange={onCreateAlbumNameChange}
         onDescriptionChange={onCreateAlbumDescriptionChange}
         onCreate={onCreateAlbum}
