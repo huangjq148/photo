@@ -4,8 +4,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Bookmark,
   CalendarClock,
-  Check,
-  Ellipsis,
   FolderPlus,
   Heart,
   Info,
@@ -15,7 +13,7 @@ import {
 } from "lucide-react";
 import ImageViewer, { type ImageViewerNavigationItem } from "@/components/ui/image-viewer";
 import { useMessage } from "@/components/ui/message";
-import { Menu } from "@/components/ui/menu";
+import { PhotoCardActions } from "@/components/photos/photo-card-actions";
 import { MediaInfoDialog } from "@/components/photos/media-info-dialog";
 import {
   getCodePointLength,
@@ -551,48 +549,22 @@ export function PhotoGalleryCard({
         </div>
       ) : null}
 
-      <div
-        data-photo-select-control=""
-        className={`absolute left-3 top-3 z-20 transition ${
-          selectionMode
-            ? "block opacity-100"
-            : "hidden sm:block sm:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:opacity-100"
-        }`}
-      >
-        <button
-          type="button"
-          data-photo-selection-control-button=""
-          disabled={selectionDisabled}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            onSelect();
-          }}
-          className={`inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur transition disabled:cursor-not-allowed disabled:opacity-60 ${
-            selected ? "border-blue-500 bg-blue-500 text-white" : "noir-glass-chip text-[var(--text)]"
-          }`}
-          aria-pressed={selected}
-          aria-label={selectionActionLabel}
-        >
-          <Check aria-hidden="true" size={16} className={selected ? "opacity-100" : "opacity-45"} />
-        </button>
-      </div>
-
-      {!selectionMode ? (
-        <div className="absolute right-3 top-3 z-20 opacity-100 transition [@media(hover:hover)_and_(pointer:fine)]:pointer-events-none [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:[@media(hover:hover)_and_(pointer:fine)]:pointer-events-auto group-hover:[@media(hover:hover)_and_(pointer:fine)]:opacity-100 group-focus-within:[@media(hover:hover)_and_(pointer:fine)]:pointer-events-auto group-focus-within:[@media(hover:hover)_and_(pointer:fine)]:opacity-100">
-          <Menu
-            label="更多操作"
-            triggerContent={<Ellipsis aria-hidden="true" size={16} />}
-            items={menuItems.map((item) => ({
-              key: item.key,
-              label: item.label,
-              icon: item.icon,
-              tone: item.danger ? "danger" : item.className ? "accent" : "default",
-              onSelect: item.onSelect,
-            }))}
-          />
-        </div>
-      ) : null}
+      <PhotoCardActions
+        photoName={resolvedName}
+        selected={selected}
+        onSelect={onSelect}
+        selectionMode={selectionMode}
+        selectionDisabled={selectionDisabled}
+        hideSelectionOnSmallScreens
+        revealMenuOnHover
+        menuItems={menuItems.map((item) => ({
+          key: item.key,
+          label: item.label,
+          icon: item.icon,
+          tone: item.danger ? "danger" : item.className ? "accent" : "default",
+          onSelect: item.onSelect,
+        }))}
+      />
     </article>
   );
 }

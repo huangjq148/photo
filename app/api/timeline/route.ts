@@ -17,12 +17,14 @@ export async function GET(request: NextRequest) {
     const query = timelineQuerySchema.parse({
       cursor: searchParams.get("cursor") ?? undefined,
       pageSize: searchParams.get("pageSize") ?? undefined,
+      sortOrder: searchParams.get("sortOrder") ?? undefined,
     });
 
     const data = await getTimelinePhotos(prisma, {
       userId: user.id,
       cursor: query.cursor,
       pageSize: query.pageSize,
+      sortOrder: query.sortOrder,
     });
 
     return NextResponse.json({ data });

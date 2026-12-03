@@ -4,6 +4,7 @@ import {
   encodeTimelineCursor,
   formatTimelineGroupLabel,
   groupTimelinePhotos,
+  timelineQuerySchema,
   type TimelinePhotoItem,
 } from "@/lib/media/timeline";
 
@@ -15,6 +16,12 @@ describe("timeline helpers", () => {
     };
 
     expect(decodeTimelineCursor(encodeTimelineCursor(cursor))).toEqual(cursor);
+  });
+
+  it("accepts both timeline sort orders and defaults to newest first", () => {
+    expect(timelineQuerySchema.parse({}).sortOrder).toBe("desc");
+    expect(timelineQuerySchema.parse({ sortOrder: "asc" }).sortOrder).toBe("asc");
+    expect(timelineQuerySchema.safeParse({ sortOrder: "other" }).success).toBe(false);
   });
 
   it("groups items by day, month, and year in descending order", () => {
@@ -83,6 +90,12 @@ describe("timeline helpers", () => {
     expect(dayGroups.get("2026年7月10日")?.map((item) => item.id)).toEqual([
       "22222222-2222-4222-8222-222222222222",
       "11111111-1111-4111-8111-111111111111",
+    ]);
+    const oldestFirst = groupTimelinePhotos(items, "day", "asc");
+    expect(Array.from(oldestFirst.keys())).toEqual(["2026年7月10日", "2026年7月12日"]);
+    expect(oldestFirst.get("2026年7月10日")?.map((item) => item.id)).toEqual([
+      "11111111-1111-4111-8111-111111111111",
+      "22222222-2222-4222-8222-222222222222",
     ]);
 
     const monthGroups = groupTimelinePhotos(items, "month");

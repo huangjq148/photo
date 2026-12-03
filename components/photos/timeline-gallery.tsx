@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Ellipsis } from "lucide-react";
 import ImageViewer from "@/components/ui/image-viewer";
-import { Menu } from "@/components/ui/menu";
+import { PhotoCardActions } from "@/components/photos/photo-card-actions";
 import { useMessage } from "@/components/ui/message";
 import { BatchAddPhotosToAlbumModal } from "@/components/albums/batch-add-photos-to-album-modal";
 import { buildMediaViewerNavigationItems } from "@/components/photos/image-viewer-navigation";
@@ -14,6 +13,8 @@ import {
   groupTimelinePhotos,
   type TimelineGroupMode,
   type TimelinePhotoItem,
+  type TimelineSortOrder,
+  type TimelinePage,
 } from "@/lib/media/timeline";
 import { resolveDisplayName } from "@/lib/media/display-name";
 import { PhotoGallerySizeControl, type PhotoSize } from "@/components/photos/photo-gallery-size-control";
@@ -21,6 +22,16 @@ import { GalleryGrid } from "@/components/photos/gallery-grid";
 import { loadGalleryPreferences, updateGalleryPreferences } from "@/lib/client/gallery-preferences";
 
 const PAGE_SIZE = 24;
+
+async function fetchTimelinePage(sortOrder: TimelineSortOrder, signal: AbortSignal, cursor?: string) {
+  const params = new URLSearchParams({ pageSize: String(PAGE_SIZE), sortOrder });
+  if (cursor) params.set("cursor", cursor);
+
+  const response = await fetch(`/api/timeline?${params}`, { cache: "no-store", signal });
+  const json = await response.json();
+  if (!response.ok) throw new Error(json.error ?? "加载时间线失败");
+  return json.data as TimelinePage;
+}
 
 function formatTimelineMoment(date: Date) {
   const month = date.getMonth() + 1;
@@ -95,44 +106,12 @@ export function TimelinePhotoActions({
 
   return (
     <div data-timeline-photo-actions="">
-      <div
-        data-photo-select-control=""
-        className="absolute left-3 top-3 z-20 opacity-100 transition [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:[@media(hover:hover)_and_(pointer:fine)]:opacity-100 group-focus-within:[@media(hover:hover)_and_(pointer:fine)]:opacity-100"
-      >
-        <button
-          type="button"
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            onToggleSelection();
-          }}
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur transition sm:h-11 sm:w-11 ${
-            selected ? "border-blue-500 bg-blue-500 text-white" : "noir-glass-chip text-[var(--text)]"
-          }`}
-          aria-pressed={selected}
-          aria-label={`${selected ? "取消选择" : "选择"} ${photoName}`}
-        >
-          <Check aria-hidden="true" size={14} className={selected ? "opacity-100" : "opacity-45"} />
-        </button>
-      </div>
-
-      <div className="absolute right-3 top-3 z-20">
-        <Menu
-          label="更多操作"
-          triggerVariant="plain"
-          triggerClassName="h-11 w-11 p-0"
-          triggerContent={
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-white/90 shadow-[0_1px_2px_rgba(0,0,0,0.35)] backdrop-blur-sm">
-              <Ellipsis aria-hidden="true" size={15} />
-            </span>
-          }
-          items={menuItems.map((item) => ({
-            key: item.key,
-            label: item.label,
-            onSelect: item.onSelect,
-          }))}
-        />
-      </div>
+      <PhotoCardActions
+        photoName={photoName}
+        selected={selected}
+        onSelect={onToggleSelection}
+        menuItems={menuItems}
+      />
     </div>
   );
 }
@@ -142,6 +121,7 @@ export function TimelineGallery() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sortOrder, setSortOrder] = useState<TimelineSortOrder>("desc");
   const [groupMode, setGroupMode] = useState<TimelineGroupMode>("day");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -151,6 +131,7 @@ export function TimelineGallery() {
   const [editingPhoto, setEditingPhoto] = useState<TimelinePhotoItem | null>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const loadingRef = useRef(false);
+  const requestScopeRef = useRef<{ controller: AbortController; sortOrder: TimelineSortOrder; refreshToken: number } | null>(null);
   const message = useMessage();
   const deleteAction = useMemo(() => getMediaDeleteActions({ surface: "timeline" }), []);
   const [photoSize, setPhotoSize] = useState<PhotoSize>(() => loadGalleryPreferences().photoSize);
@@ -165,85 +146,76 @@ export function TimelineGallery() {
     [items, selectedIdSet]
   );
   const selectedCount = selectedItems.length;
-  const groupedItems = useMemo(() => groupTimelinePhotos(items, groupMode), [items, groupMode]);
+  const groupedItems = useMemo(() => groupTimelinePhotos(items, groupMode, sortOrder), [items, groupMode, sortOrder]);
   const navigationItems = useMemo(() => buildMediaViewerNavigationItems(items), [items]);
   const isAllSelected = items.length > 0 && selectedCount === items.length;
 
-  const loadFirstPage = useCallback(async () => {
-    if (loadingRef.current) return;
-    loadingRef.current = true;
-
-    try {
-      setLoading(true);
-      setError(null);
-
-      const response = await fetch(`/api/timeline?pageSize=${PAGE_SIZE}`, { cache: "no-store" });
-      const json = await response.json();
-
-      if (!response.ok) {
-        throw new Error(json.error ?? "加载时间线失败");
-      }
-
-      const data = json.data as {
-        items?: TimelinePhotoItem[];
-        hasMore?: boolean;
-        nextCursor?: string | null;
-      };
-
-      setItems(data.items ?? []);
-      setHasMore(!!data.hasMore);
-      setNextCursor(data.nextCursor ?? null);
-      setSelectedIds((current) =>
-        current.filter((id) => (data.items ?? []).some((item) => item.id === id))
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "加载时间线失败");
-    } finally {
-      setLoading(false);
-      loadingRef.current = false;
-    }
-  }, []);
-
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    requestScopeRef.current = { controller, sortOrder, refreshToken };
+    loadingRef.current = true;
+    setLoading(true);
+    setLoadingMore(false);
+    setError(null);
+
+    async function loadFirstPage() {
+      try {
+        const data = await fetchTimelinePage(sortOrder, signal);
+        if (signal.aborted) return;
+
+        setItems(data.items);
+        setHasMore(data.hasMore);
+        setNextCursor(data.nextCursor);
+        setSelectedIds((current) => current.filter((id) => data.items.some((item) => item.id === id)));
+      } catch (err) {
+        if (signal.aborted) return;
+        setItems([]);
+        setHasMore(false);
+        setNextCursor(null);
+        setSelectedIds([]);
+        setError(err instanceof Error ? err.message : "加载时间线失败");
+      } finally {
+        if (!signal.aborted) {
+          loadingRef.current = false;
+          setLoading(false);
+        }
+      }
+    }
+
     void loadFirstPage();
-  }, [loadFirstPage, refreshToken]);
+    return () => controller.abort();
+  }, [sortOrder, refreshToken]);
 
   const loadNextPage = useCallback(async () => {
-    if (!hasMore || loadingMore || !nextCursor || loadingRef.current) {
+    const scope = requestScopeRef.current;
+    if (!scope || scope.sortOrder !== sortOrder || scope.refreshToken !== refreshToken || !nextCursor || loadingRef.current) {
       return;
     }
 
+    const { signal } = scope.controller;
+    if (signal.aborted) return;
     loadingRef.current = true;
     setLoadingMore(true);
 
     try {
-      const params = new URLSearchParams({
-        pageSize: String(PAGE_SIZE),
-        cursor: nextCursor,
-      });
-      const response = await fetch(`/api/timeline?${params.toString()}`, { cache: "no-store" });
-      const json = await response.json();
+      const data = await fetchTimelinePage(sortOrder, signal, nextCursor);
+      if (signal.aborted) return;
 
-      if (!response.ok) {
-        throw new Error(json.error ?? "加载更多失败");
-      }
-
-      const data = json.data as {
-        items?: TimelinePhotoItem[];
-        hasMore?: boolean;
-        nextCursor?: string | null;
-      };
-
-      setItems((current) => [...current, ...(data.items ?? [])]);
-      setHasMore(!!data.hasMore);
-      setNextCursor(data.nextCursor ?? null);
+      setItems((current) => [...current, ...data.items]);
+      setHasMore(data.hasMore);
+      setNextCursor(data.nextCursor);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : "加载更多失败");
+      if (!signal.aborted) {
+        message.error(err instanceof Error ? err.message : "加载更多失败");
+      }
     } finally {
-      setLoadingMore(false);
-      loadingRef.current = false;
+      if (!signal.aborted) {
+        loadingRef.current = false;
+        setLoadingMore(false);
+      }
     }
-  }, [hasMore, loadingMore, message, nextCursor]);
+  }, [sortOrder, refreshToken, message, nextCursor]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -357,18 +329,6 @@ export function TimelineGallery() {
     message.success(updated.takenAt ? "拍摄时间已更新" : "拍摄时间已清除");
   }
 
-  if (loading) {
-    return <div className="noir-glass-panel rounded-2xl p-6 text-[var(--muted)]">加载时间线...</div>;
-  }
-
-  if (error && items.length === 0) {
-    return <div className="rounded-2xl border border-red-400/30 bg-red-950/30 p-6 text-[var(--danger)]">{error}</div>;
-  }
-
-  if (items.length === 0) {
-    return <div className="noir-glass-panel rounded-2xl p-6 text-[var(--muted)]">暂无可浏览的时间线内容</div>;
-  }
-
   return (
     <div className="space-y-5">
       <div className="noir-glass-panel rounded-[2rem] p-4 sm:p-5">
@@ -376,14 +336,14 @@ export function TimelineGallery() {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-sm text-[var(--muted)]">
-                共 {items.length} 项，{hasMore ? "继续向下滚动可加载更多" : "已加载全部内容"}
+                {loading ? "加载时间线…" : `共 ${items.length} 项，${hasMore ? "继续向下滚动可加载更多" : "已加载全部内容"}`}
               </p>
               <PhotoGallerySizeControl value={photoSize} onChange={setPhotoSize} compact />
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <nav className="inline-flex h-10 items-center rounded-lg noir-glass-chip p-1">
+            <nav aria-label="时间分组" className="inline-flex h-10 items-center rounded-lg noir-glass-chip p-1">
               {([
                 ["day", "按日"],
                 ["month", "按月"],
@@ -404,7 +364,33 @@ export function TimelineGallery() {
               ))}
             </nav>
 
-            {selectedCount > 0 ? (
+            <div role="group" aria-label="时间排序" className="inline-flex h-10 items-center rounded-lg noir-glass-chip p-1">
+              {([
+                ["desc", "从新到旧"],
+                ["asc", "从旧到新"],
+              ] as const).map(([order, label]) => (
+                <button
+                  key={order}
+                  type="button"
+                  aria-pressed={sortOrder === order}
+                  onClick={() => {
+                    if (sortOrder === order) return;
+                    setLoading(true);
+                    setSelectedIds([]);
+                    setSortOrder(order);
+                  }}
+                  className={`inline-flex h-8 items-center rounded-md px-3 text-xs font-medium transition ${
+                    sortOrder === order
+                      ? "bg-[var(--accent)] text-black"
+                      : "text-[var(--muted)] hover:text-[var(--text)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {!loading && items.length > 0 && (selectedCount > 0 ? (
               <div className="flex flex-wrap items-center gap-2 rounded-xl noir-glass-chip px-3 py-2">
                 <span className="text-sm font-medium text-[var(--text)]">已选择 {selectedCount} 项</span>
                 <button
@@ -437,13 +423,19 @@ export function TimelineGallery() {
               >
                 {isAllSelected ? "取消全选" : "全选当前页"}
               </button>
-            )}
+            ))}
           </div>
         </div>
       </div>
 
-      <div className="space-y-8">
-        {Array.from(groupedItems.entries()).map(([label, group]) => (
+      {!loading && error ? (
+        <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-950/30 p-6 text-[var(--danger)]">{error}</div>
+      ) : null}
+      {!loading && !error && items.length === 0 ? (
+        <div className="noir-glass-panel rounded-2xl p-6 text-[var(--muted)]">暂无可浏览的时间线内容</div>
+      ) : null}
+      <div className="space-y-8" aria-busy={loading}>
+        {!loading && Array.from(groupedItems.entries()).map(([label, group]) => (
           <section key={label} className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-bold text-[var(--text)]">{label}</h2>
@@ -508,7 +500,7 @@ export function TimelineGallery() {
         ))}
       </div>
 
-      {hasMore ? (
+      {!loading && hasMore && items.length > 0 ? (
         <>
           <div ref={sentinelRef} className="h-1" />
           {loadingMore ? (

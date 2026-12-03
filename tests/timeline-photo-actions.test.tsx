@@ -25,8 +25,8 @@ describe("TimelinePhotoActions", () => {
     expect(html).toContain("opacity-100");
     expect(html).toContain("[@media(hover:hover)_and_(pointer:fine)]:opacity-0");
     expect(html).toContain("noir-glass-chip");
-    expect(html).toContain("h-8 w-8");
-    expect(html).toContain("sm:h-11 sm:w-11");
+    expect(html).toMatch(/<button[^>]*data-photo-selection-control-button=""[^>]*class="[^"]*h-11 w-11[^"]*noir-glass-chip/);
+    expect(html).toMatch(/<button[^>]*class="[^"]*h-11 w-11[^"]*noir-glass-chip[^"]*"[^>]*aria-label="更多操作"[^>]*><svg/);
     expect(html).toContain("absolute right-3 top-3");
     expect(html).toContain("更多操作");
     expect(html).not.toContain("absolute inset-x-3 bottom-3");

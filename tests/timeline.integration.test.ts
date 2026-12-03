@@ -143,5 +143,17 @@ describe("timeline library", () => {
     expect(secondPage.items[0]?.id).toBe("11111111-1111-4111-8111-111111111111");
     expect(secondPage.hasMore).toBe(false);
     expect(secondPage.nextCursor).toBeNull();
+
+    const oldestFirst = await getTimelinePhotos(prisma, { userId, pageSize: 1, sortOrder: "asc" });
+    const nextOldest = await getTimelinePhotos(prisma, {
+      userId, pageSize: 2, sortOrder: "asc", cursor: oldestFirst.nextCursor ?? undefined,
+    });
+    expect([...oldestFirst.items, ...nextOldest.items].map((item) => item.originalName)).toEqual([
+      "one.jpg", "three.jpg", "two.jpg",
+    ]);
+    expect(nextOldest.nextCursor).toBeNull();
+    await expect(getTimelinePhotos(prisma, {
+      userId, sortOrder: "desc", cursor: oldestFirst.nextCursor ?? undefined,
+    })).rejects.toThrow("分页游标与排序方向不匹配");
   });
 });
