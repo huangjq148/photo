@@ -9,6 +9,8 @@ import { HomeHero } from "@/components/home/home-hero";
 import { HomeStats } from "@/components/home/home-stats";
 import { HomeQuickActions } from "@/components/home/home-quick-actions";
 import { HomeRecentPhotos, HomeRecentPhotosSkeleton } from "@/components/home/home-recent-photos";
+import { LandingPage } from "@/components/home/landing-page";
+import { AppShell } from "@/components/layout/app-shell";
 
 async function AuthenticatedContent({
   userId,
@@ -49,23 +51,20 @@ async function AuthenticatedContent({
 
 export default async function HomePage() {
   const user = await getCurrentUserFromCookieStore(await cookies());
-  const memoryDashboard = user
-    ? await getMemoryDashboard(prisma, user.id).catch(() => ({
-        onThisDay: { title: "今天的回忆", items: [] },
-        childReports: [],
-        annualHighlights: [],
-      }))
-    : null;
+  if (!user) return <LandingPage />;
+
+  const memoryDashboard = await getMemoryDashboard(prisma, user.id).catch(() => ({
+    onThisDay: { title: "今天的回忆", items: [] },
+    childReports: [],
+    annualHighlights: [],
+  }));
 
   return (
-    <main className="overflow-x-hidden px-4 pb-8 pt-5 sm:px-6 sm:py-10 lg:px-12 lg:py-12">
-      <div className="space-y-8 sm:space-y-14">
-        <HomeHero
-          user={user ? { nickname: user.nickname } : null}
-          memorySpotlight={memoryDashboard?.onThisDay ?? null}
-        />
+    <AppShell>
+      <main className="overflow-x-hidden px-4 pb-8 pt-5 sm:px-6 sm:py-10 lg:px-12 lg:py-12">
+        <div className="space-y-8 sm:space-y-14">
+          <HomeHero user={user} memorySpotlight={memoryDashboard.onThisDay} />
 
-        {user ? (
           <Suspense fallback={<HomeRecentPhotosSkeleton />}>
             <AuthenticatedContent
               userId={user.id}
@@ -73,8 +72,8 @@ export default async function HomePage() {
               storageLimit={user.storageLimit}
             />
           </Suspense>
-        ) : null}
-      </div>
-    </main>
+        </div>
+      </main>
+    </AppShell>
   );
 }

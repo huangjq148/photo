@@ -27,7 +27,7 @@ export default function RootLayout({
           跳到主内容
         </a>
         <AppProviders>
-          <AppShell>{children}</AppShell>
+          <AppShell excludeHome>{children}</AppShell>
         </AppProviders>
       </body>
     </html>

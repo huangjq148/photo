@@ -10,7 +10,7 @@ test.describe("photo ux final e2e", () => {
 
   test("mobile bottom nav is visible at 375px viewport", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/");
+    await page.goto("/albums");
 
     const bottomNav = page.getByLabel("底部导航");
     await expect(bottomNav).toBeVisible({ timeout: 10000 });
@@ -18,17 +18,17 @@ test.describe("photo ux final e2e", () => {
 
   test("desktop nav shows 更多 dropdown at 1440px", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/");
+    await page.goto("/albums");
 
-    const moreButton = page.getByLabel("更多");
+    const moreButton = page.getByRole("button", { name: "更多", exact: true });
     await expect(moreButton).toBeVisible({ timeout: 10000 });
   });
 
   test("desktop 更多 menu contains secondary items", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/");
+    await page.goto("/albums");
 
-    await page.getByLabel("更多").click();
+    await page.getByRole("button", { name: "更多", exact: true }).click();
     // The dropdown menu should appear with secondary nav items
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible({ timeout: 5000 });
@@ -48,7 +48,7 @@ test.describe("photo ux final e2e", () => {
     await page.keyboard.press("Enter");
     // Should have moved focus to main-content
     const mainContent = page.locator("#main-content");
-    await expect(mainContent).toBeVisible();
+    await expect(mainContent).toBeFocused();
   });
 
   // ── 筛选 URL 状态 ──
@@ -86,7 +86,7 @@ test.describe("photo ux final e2e", () => {
 
   // ── 视觉截图 ──
 
-  test("visual screenshot at 375px — home page with bottom nav", async ({ page }) => {
+  test("visual screenshot at 375px — visitor landing page", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/");
     await page.waitForTimeout(1000);
@@ -108,7 +108,7 @@ test.describe("photo ux final e2e", () => {
     });
   });
 
-  test("visual screenshot at 1440px — home page with full desktop nav", async ({ page }) => {
+  test("visual screenshot at 1440px — visitor landing page", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await page.waitForTimeout(1000);

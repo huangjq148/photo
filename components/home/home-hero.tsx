@@ -8,7 +8,7 @@ import { resolveDisplayName } from "@/lib/media/display-name";
 type HomeHeroProps = {
   user: {
     nickname: string;
-  } | null;
+  };
   memorySpotlight?: OnThisDayMemory | null;
 };
 
@@ -78,7 +78,7 @@ function MemoryPreview({ memory }: { memory: OnThisDayMemory }) {
 }
 
 export function HomeHero({ user, memorySpotlight }: HomeHeroProps) {
-  const spotlight = user ? memorySpotlight ?? null : null;
+  const spotlight = memorySpotlight ?? null;
   const hasMemorySpotlight = spotlight !== null;
 
   return (
@@ -93,45 +93,28 @@ export function HomeHero({ user, memorySpotlight }: HomeHeroProps) {
             NOIR PHOTO
           </h1>
 
-          {user ? (
-            <div className="mt-6 space-y-5">
-              <p className="max-w-xl text-base leading-7 text-[var(--muted-strong)] sm:text-lg">
-                你的照片不是一堆文件，而是一部会慢慢变厚的日记。今天的回忆会直接站到首页前排。
-              </p>
-              <p className="text-lg text-[var(--muted-strong)]">
-                欢迎回来，<span className="font-bold text-[var(--text)]">{user.nickname}</span>
-              </p>
-              <div className={hasMemorySpotlight ? "flex flex-col gap-3 sm:flex-row" : "flex flex-col gap-3 sm:flex-row sm:justify-center"}>
-                <Link
-                  href="/albums"
-                  className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[var(--accent)] px-8 text-sm font-bold text-black transition hover:bg-white"
-                >
-                  进入相册
-                </Link>
-                <Link
-                  href="/memory"
-                  className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/10 bg-white/5 px-8 text-sm font-bold text-[var(--text)] transition hover:border-[var(--border-strong)] hover:bg-white/10"
-                >
-                  今天的回忆
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <div className="mt-6 space-y-5">
+            <p className="max-w-xl text-base leading-7 text-[var(--muted-strong)] sm:text-lg">
+              你的照片不是一堆文件，而是一部会慢慢变厚的日记。今天的回忆会直接站到首页前排。
+            </p>
+            <p className="text-lg text-[var(--muted-strong)]">
+              欢迎回来，<span className="font-bold text-[var(--text)]">{user.nickname}</span>
+            </p>
+            <div className={hasMemorySpotlight ? "flex flex-col gap-3 sm:flex-row" : "flex flex-col gap-3 sm:flex-row sm:justify-center"}>
               <Link
-                href="/login"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-[var(--accent)] px-6 text-sm font-bold text-black transition hover:bg-white sm:w-auto"
+                href="/albums"
+                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[var(--accent)] px-8 text-sm font-bold text-black transition hover:bg-white"
               >
-                登录
+                进入相册
               </Link>
               <Link
-                href="/register"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-lg noir-glass-chip px-6 text-sm font-bold text-[var(--text)] transition hover:border-[var(--border-strong)] sm:w-auto"
+                href="/memory"
+                className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/10 bg-white/5 px-8 text-sm font-bold text-[var(--text)] transition hover:border-[var(--border-strong)] hover:bg-white/10"
               >
-                注册
+                今天的回忆
               </Link>
             </div>
-          )}
+          </div>
         </div>
 
         {spotlight ? <MemoryPreview memory={spotlight} /> : null}

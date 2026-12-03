@@ -46,15 +46,6 @@ describe("auth navigation", () => {
     expect(html).toContain("7月12日 · 往年今日");
   });
 
-  it("keeps the login CTA on the home page for guests", () => {
-    const html = renderToStaticMarkup(createElement(HomeHero, { user: null }));
-
-    expect(html).toContain('href="/login"');
-    expect(html).toContain("登录");
-    expect(html).toContain('href="/register"');
-    expect(html).toContain("注册");
-  });
-
   it("redirects authenticated users to /albums", () => {
     expect(getAuthenticatedRedirectPath(true)).toBe("/albums");
     expect(getAuthenticatedRedirectPath(false)).toBeNull();

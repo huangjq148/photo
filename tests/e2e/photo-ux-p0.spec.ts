@@ -133,6 +133,8 @@ test.describe.serial("photo UX P0", () => {
 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "底部导航" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "NOIR PHOTO" })).toBeVisible();
     await expect(page.getByRole("button", { name: "上传照片" })).toBeVisible();
     await page.getByRole("button", { name: "上传照片" }).click();
     await expect(page.getByRole("dialog", { name: "上传照片" })).toBeVisible();

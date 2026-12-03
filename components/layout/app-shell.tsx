@@ -29,8 +29,22 @@ const moreMenuItems = [
   { key: "trash", label: "回收站", icon: <Trash2 size={16} aria-hidden="true" />, href: "/trash" as Route, inlineOnWide: false },
 ] as const;
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  excludeHome = false,
+}: {
+  children: ReactNode;
+  excludeHome?: boolean;
+}) {
   const pathname = usePathname();
+  if ((excludeHome && pathname === "/") || isStandaloneRoute(pathname)) {
+    return <>{children}</>;
+  }
+
+  return <WorkspaceShell pathname={pathname}>{children}</WorkspaceShell>;
+}
+
+function WorkspaceShell({ children, pathname }: { children: ReactNode; pathname: string }) {
   const router = useRouter();
   const { openUpload } = useUpload();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -80,10 +94,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);
   }, [moreOpen]);
-
-  if (isStandaloneRoute(pathname)) {
-    return <>{children}</>;
-  }
 
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden text-[var(--text)] lg:h-auto lg:min-h-dvh lg:overflow-x-clip lg:overflow-y-visible">
