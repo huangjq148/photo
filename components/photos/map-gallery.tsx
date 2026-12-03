@@ -5,11 +5,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Check,
   ChevronDown,
-  RotateCcw,
   Search,
   SlidersHorizontal,
-  ZoomIn,
-  ZoomOut,
+  ArrowLeft,
+  X,
 } from "lucide-react";
 import { TencentMap } from "@/components/photos/tencent-map";
 import ImageViewer from "@/components/ui/image-viewer";
@@ -91,14 +90,15 @@ export function MapGallery() {
   const [points, setPoints] = useState<MapMediaPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [includeHidden, setIncludeHidden] = useState(false);
   const [zoom, setZoom] = useState(4);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [savingLocationId, setSavingLocationId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
   const [albumFilter, setAlbumFilter] = useState("all");
   const [mediaTypeFilter, setMediaTypeFilter] = useState<"all" | "image" | "video">("all");
-  const [visibilityFilter, setVisibilityFilter] = useState<"all" | "visible" | "hidden">("all");
+  const [visibilityFilter, setVisibilityFilter] = useState<"all" | "visible" | "hidden">("visible");
+  const includeHidden = visibilityFilter !== "visible";
   const [takenFrom, setTakenFrom] = useState("");
   const [takenTo, setTakenTo] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -124,7 +124,7 @@ export function MapGallery() {
         if (current && data.some((point) => point.id === current)) {
           return current;
         }
-        return data[0]?.id ?? null;
+        return null;
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "加载地图数据失败");
@@ -211,16 +211,10 @@ export function MapGallery() {
     return clusters.find((cluster) => cluster.items.some((item) => item.id === selectedPoint.id)) ?? null;
   }, [clusters, selectedPoint]);
 
-  useEffect(() => {
-    if (filteredPoints.length === 0) {
-      setSelectedId(null);
-      return;
-    }
-
-    if (!selectedId || !filteredPoints.some((point) => point.id === selectedId)) {
-      setSelectedId(filteredPoints[0]?.id ?? null);
-    }
-  }, [filteredPoints, selectedId]);
+  function selectPhoto(id: string) {
+    setSelectedId(id);
+    setPanelOpen(true);
+  }
 
   async function toggleLocationVisibility(point: MapMediaPoint) {
     if (!point.canEditLocation) {
@@ -253,7 +247,7 @@ export function MapGallery() {
     }
   }
 
-  if (loading) {
+  if (loading && points.length === 0) {
     return <div className="noir-glass-panel rounded-2xl p-6 text-[var(--muted)]">加载地图...</div>;
   }
 
@@ -263,73 +257,35 @@ export function MapGallery() {
 
   const hasActiveFilters = Boolean(
     searchText.trim() ||
-    includeHidden ||
     albumFilter !== "all" ||
     mediaTypeFilter !== "all" ||
-    visibilityFilter !== "all" ||
+    visibilityFilter !== "visible" ||
     takenFrom ||
     takenTo,
   );
 
   function clearFilters() {
     setSearchText("");
-    setIncludeHidden(false);
     setAlbumFilter("all");
     setMediaTypeFilter("all");
-    setVisibilityFilter("all");
+    setVisibilityFilter("visible");
     setTakenFrom("");
     setTakenTo("");
   }
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.6fr)]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(280px,3fr)]">
       <section className="space-y-4">
         <div className="map-filter-panel noir-glass-panel rounded-[2rem] p-4 sm:p-5">
           <div className="space-y-3">
-            <div className="map-filter-summary">
-              <div className="min-w-0">
-                <p className="text-sm text-[var(--muted)]">
-                  {filteredPoints.length} / {points.length} 个地点 ·{" "}
-                  {includeHidden ? "包含已隐藏位置" : "已过滤隐藏位置"}
-                </p>
-              </div>
-
-              <div className="map-zoom-actions">
-                <button
-                  type="button"
-                  onClick={() => setZoom((current) => Math.min(20, current + 1))}
-                  aria-label="放大地图"
-                  title="放大"
-                >
-                  <ZoomIn aria-hidden="true" size={17} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom((current) => Math.max(3, current - 1))}
-                  aria-label="缩小地图"
-                  title="缩小"
-                >
-                  <ZoomOut aria-hidden="true" size={17} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom(4)}
-                  aria-label="重置地图缩放"
-                  title="重置缩放"
-                >
-                  <RotateCcw aria-hidden="true" size={16} />
-                </button>
-              </div>
-            </div>
-
             <div className="map-search-row">
               <label className="map-search-field">
-                <span className="sr-only">搜索地点、文件名、相册名或坐标</span>
+                <span className="sr-only">搜索照片、相册或坐标</span>
                 <Search aria-hidden="true" size={17} />
               <input
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
-                placeholder="搜索地点、文件名、相册名或坐标"
+                placeholder="搜索照片、相册或坐标"
                   className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)]"
               />
               </label>
@@ -346,18 +302,13 @@ export function MapGallery() {
               </button>
             </div>
 
+            <p className="text-xs text-[var(--muted)]" role="status">
+              {filteredPoints.length} 项媒体 · {clusters.length} 个标记
+            </p>
+            {error ? <p role="alert" className="text-sm text-[var(--danger)]">{error}</p> : null}
+
             {filtersOpen ? (
               <div id="map-advanced-filters" className="map-advanced-filters">
-                <label className="map-hidden-location-toggle">
-                  <input
-                    type="checkbox"
-                    checked={includeHidden}
-                    onChange={(event) => setIncludeHidden(event.target.checked)}
-                    className="h-4 w-4 accent-[var(--accent)]"
-                  />
-                  包含已隐藏位置
-                </label>
-
                 <div className="grid gap-3 sm:grid-cols-2">
                 <MapFilterMenu
                   label="筛选相册"
@@ -425,27 +376,68 @@ export function MapGallery() {
         <TencentMap
           clusters={clusters}
           selectedId={selectedId}
-          zoom={zoom}
+          points={filteredPoints}
           onZoomChange={setZoom}
-          onSelect={setSelectedId}
+          onSelect={selectPhoto}
         />
       </section>
 
-      <aside className="space-y-4">
-        <div className="noir-glass-panel rounded-[2rem] p-4 sm:p-5">
-          <div className="space-y-2">
-            <p className="text-sm text-[var(--muted)]">当前选中</p>
-            <h2 className="text-lg font-bold text-[var(--text)]">
-              {selectedPoint ? resolveDisplayName(selectedPoint.displayName, selectedPoint.originalName) : "未选择"}
-            </h2>
-            {selectedGroup ? (
-              <p className="text-xs text-[var(--muted)]">
-                该地点包含 {selectedGroup.count} 项媒体 · 经纬度 {formatCoordinate(selectedGroup.latitude)},{" "}
-                {formatCoordinate(selectedGroup.longitude)}
-              </p>
-            ) : null}
-          </div>
+      <button
+        type="button"
+        className="noir-glass-panel min-h-11 rounded-xl px-4 text-sm font-semibold lg:hidden"
+        aria-controls="map-photo-panel"
+        aria-expanded={panelOpen}
+        onClick={() => setPanelOpen(true)}
+      >
+        浏览地图照片（{filteredPoints.length}）
+      </button>
+
+      <aside
+        id="map-photo-panel"
+        aria-label="地图照片"
+        className={`noir-glass-panel space-y-4 overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface-strong)] p-4 lg:static lg:block lg:max-h-[calc(min(68vh,48rem)+7rem)] ${
+          panelOpen
+            ? "fixed inset-x-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 max-h-[38svh] shadow-2xl"
+            : "hidden"
+        }`}
+      >
+        <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex min-h-14 items-center justify-between gap-2 bg-[var(--surface-strong)] px-4">
+          {selectedGroup ? (
+            <button type="button" onClick={() => setSelectedId(null)} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+              <ArrowLeft aria-hidden="true" size={16} />
+              全部标记
+            </button>
+          ) : <h2 className="text-sm font-semibold">地图照片</h2>}
+          <button type="button" aria-label="收起照片面板" onClick={() => setPanelOpen(false)} className="grid size-11 place-items-center lg:hidden">
+            <X aria-hidden="true" size={18} />
+          </button>
         </div>
+
+        {selectedGroup && selectedGroup.count > 1 ? (
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold">此标记包含 {selectedGroup.count} 项媒体</h3>
+            <ul className="flex gap-2 overflow-x-auto pb-2">
+              {selectedGroup.items.map((point) => {
+                const name = resolveDisplayName(point.displayName, point.originalName);
+                return (
+                  <li key={point.id} className="shrink-0">
+                    <button
+                      type="button"
+                      aria-label={name}
+                      aria-pressed={selectedId === point.id}
+                      onClick={() => setSelectedId(point.id)}
+                      className={`block size-16 overflow-hidden rounded-lg border-2 ${
+                        selectedId === point.id ? "border-[var(--accent)]" : "border-transparent"
+                      }`}
+                    >
+                      <img src={point.thumbnailUrl} alt="" className="size-full object-cover" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
 
         {selectedPoint ? (
           <div className="overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[var(--surface-strong)]/80">
@@ -461,7 +453,7 @@ export function MapGallery() {
               }
               videoSrc={selectedPoint.mediaType === "video" ? selectedPoint.originalUrl : undefined}
               mediaType={selectedPoint.mediaType === "video" ? "video" : "image"}
-              items={buildMediaViewerNavigationItems([selectedPoint])}
+              items={buildMediaViewerNavigationItems(selectedGroup?.items ?? [selectedPoint])}
               initialItemId={selectedPoint.id}
               className="group/img block w-full"
               imgClassName="aspect-[4/3] w-full object-cover transition duration-300 group-hover/img:scale-[1.02]"
@@ -506,17 +498,7 @@ export function MapGallery() {
             </div>
           </div>
         ) : (
-          <div className="noir-glass-panel rounded-[2rem] p-6 text-sm text-[var(--muted)]">
-            点击地图上的标记查看媒体信息。
-          </div>
-        )}
-
-        <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface-strong)]/80 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-[var(--text)]">地点列表</p>
-            <p className="text-xs text-[var(--muted)]">按当前筛选和缩放自动聚合</p>
-          </div>
-          <div className="mt-4 space-y-3">
+          <div className="space-y-3">
             {clusters.length > 0 ? (
               clusters.map((cluster) => {
                 const first = cluster.items[0];
@@ -526,12 +508,8 @@ export function MapGallery() {
                   <button
                     key={cluster.key}
                     type="button"
-                    onClick={() => setSelectedId(first.id)}
-                    className={`w-full rounded-2xl border p-3 text-left transition ${
-                      selectedPoint?.id === first.id
-                        ? "border-[var(--accent)] bg-white/[0.06]"
-                        : "border-[var(--border)] bg-black/10 hover:border-[var(--border-strong)]"
-                    }`}
+                    onClick={() => selectPhoto(first.id)}
+                    className="w-full rounded-2xl border border-[var(--border)] bg-black/10 p-3 text-left transition hover:border-[var(--border-strong)]"
                   >
                     <div className="flex items-start gap-3">
                       <div className="h-16 w-16 overflow-hidden rounded-xl border border-[var(--border)] bg-black/30">
@@ -565,11 +543,11 @@ export function MapGallery() {
               })
             ) : (
               <div className="rounded-2xl border border-[var(--border)] bg-black/10 p-4 text-sm text-[var(--muted)]">
-                当前筛选下没有匹配的地点。
+                {points.length > 0 ? "当前筛选没有匹配的照片。" : "暂无带有可见位置信息的照片。"}
               </div>
             )}
           </div>
-        </div>
+        )}
       </aside>
     </div>
   );
