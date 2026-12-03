@@ -34,6 +34,30 @@ test.describe("photo ux final e2e", () => {
     await expect(menu).toBeVisible({ timeout: 5000 });
   });
 
+  for (const [path, label] of [["/favorites", "收藏"], ["/map", "地图"]]) {
+    test(`${label} only highlights 更多 when its shortcut is hidden or the menu is open`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      const nav = page.getByRole("navigation", { name: "主导航" });
+      const shortcut = nav.getByRole("link", { name: label, exact: true });
+      const more = nav.getByRole("button", { name: "更多", exact: true });
+
+      await expect(shortcut).toHaveAttribute("aria-current", "page");
+      await expect(shortcut).toHaveCSS("background-color", "rgb(244, 240, 232)");
+      await expect(more).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
+      await more.click();
+      await expect(more).toHaveCSS("background-color", "rgb(244, 240, 232)");
+      await page.keyboard.press("Escape");
+      await page.mouse.move(0, 0);
+      await expect(more).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
+      await page.setViewportSize({ width: 1100, height: 900 });
+      await expect(shortcut).toBeHidden();
+      await expect(more).toHaveCSS("background-color", "rgb(244, 240, 232)");
+    });
+  }
+
   // ── 跳过链接 ──
 
   test("skip-to-main-content link is focusable and works", async ({ page }) => {

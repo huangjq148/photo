@@ -143,7 +143,7 @@ function WorkspaceShell({ children, pathname }: { children: ReactNode; pathname:
                     moreOpen || (activeMoreItem && !activeMoreItem.inlineOnWide)
                       ? "bg-[var(--accent)] text-black"
                       : activeMoreItem
-                        ? "bg-[var(--accent)] text-black xl:bg-transparent xl:text-[var(--muted)] xl:hover:bg-white/[0.08] xl:hover:text-[var(--text)]"
+                        ? "max-xl:bg-[var(--accent)] max-xl:text-black xl:text-[var(--muted)] xl:hover:bg-white/[0.08] xl:hover:text-[var(--text)]"
                         : "text-[var(--muted)] hover:bg-white/[0.08] hover:text-[var(--text)]"
                   }`}
                 >
