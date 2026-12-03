@@ -56,11 +56,45 @@ describe("map helpers", () => {
       },
     ];
 
-    const lowZoom = clusterMapPoints(points, 1);
+    const nearby = [
+      points[0],
+      { ...points[1], latitude: 31.2305, longitude: 121.4738 },
+    ];
+    expect(clusterMapPoints(nearby, 12)).toHaveLength(1);
+    expect(clusterMapPoints(nearby, 20)).toHaveLength(2);
+    const samePosition = [
+      points[0],
+      { ...points[1], latitude: points[0].latitude, longitude: points[0].longitude },
+    ];
+    expect(clusterMapPoints(samePosition, 20)).toHaveLength(1);
+
+    const cityPoints = [
+      { ...points[0], latitude: 24.5424, longitude: 118.071 },
+      { ...points[1], latitude: 24.58, longitude: 118.13 },
+    ];
+    expect(clusterMapPoints(cityPoints, 12)).toHaveLength(2);
+    expect(clusterMapPoints(cityPoints, 12.5)).toHaveLength(2);
+    expect(clusterMapPoints([...cityPoints].reverse(), 12)).toEqual(clusterMapPoints(cityPoints, 12));
+
+    // Nearby points across a grid boundary must still merge.
+    const boundaryPoints = [
+      { ...points[0], latitude: 0, longitude: -0.001 },
+      { ...points[1], latitude: 0, longitude: 0.001 },
+    ];
+    expect(clusterMapPoints(boundaryPoints, 12)).toHaveLength(1);
+    const dateLinePoints = [
+      { ...points[0], latitude: 0, longitude: 179.999 },
+      { ...points[1], latitude: 0, longitude: -179.999 },
+    ];
+    const dateLineCluster = clusterMapPoints(dateLinePoints, 12);
+    expect(dateLineCluster).toHaveLength(1);
+    expect(Math.abs(dateLineCluster[0].longitude)).toBeCloseTo(180);
+
+    const lowZoom = clusterMapPoints(points, 3);
     expect(lowZoom).toHaveLength(1);
     expect(lowZoom[0]?.count).toBe(2);
 
-    const highZoom = clusterMapPoints(points, 3);
+    const highZoom = clusterMapPoints(points, 12);
     expect(highZoom).toHaveLength(2);
     expect(highZoom.map((cluster) => cluster.count)).toEqual([1, 1]);
   });

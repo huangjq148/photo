@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import { toTencentCoordinates } from "@/lib/media/tencent-map-coordinates";
 
 const booleanQueryValue = z.preprocess((value) => {
   if (typeof value !== "string") return value;
@@ -118,21 +119,25 @@ function getEffectiveDate(item: Pick<MapMediaPoint, "takenAt" | "uploadedAt">) {
   return new Date(item.takenAt ?? item.uploadedAt);
 }
 
-function getBucketSize(zoom: number) {
-  if (zoom >= 4) return 0.001;
-  if (zoom >= 3.5) return 0.01;
-  if (zoom >= 3) return 0.1;
-  if (zoom >= 2.75) return 0.5;
-  if (zoom >= 2.5) return 1;
-  if (zoom >= 2.25) return 5;
-  if (zoom >= 1.75) return 10;
-  if (zoom >= 1.25) return 20;
-  return 30;
+const CLUSTER_RADIUS_PIXELS = 40;
+
+function projectMapPoint(item: MapMediaPoint, worldSize: number) {
+  const position = toTencentCoordinates(item.latitude, item.longitude);
+  const latitude = Math.max(-85.05112878, Math.min(85.05112878, position.latitude));
+  const sinLatitude = Math.sin(latitude * Math.PI / 180);
+  return {
+    x: ((position.longitude + 180) / 360 * worldSize + worldSize) % worldSize,
+    y: (0.5 - Math.log((1 + sinLatitude) / (1 - sinLatitude)) / (4 * Math.PI)) * worldSize,
+  };
 }
 
 export function clusterMapPoints(items: MapMediaPoint[], zoom: number): MapCluster[] {
-  const bucketSize = getBucketSize(zoom);
-  const buckets = new Map<string, MapMediaPoint[]>();
+  const worldSize = 256 * 2 ** zoom;
+  // Equal cells wrap around the date line and remain at least one radius wide.
+  const columnCount = Math.max(1, Math.floor(worldSize / CLUSTER_RADIUS_PIXELS));
+  const cellSize = worldSize / columnCount;
+  const buckets = new Map<string, Array<{ x: number; y: number; items: MapMediaPoint[] }>>();
+  const groups: Array<{ x: number; y: number; items: MapMediaPoint[] }> = [];
 
   const sorted = [...items].sort((a, b) => {
     const delta = getEffectiveDate(b).getTime() - getEffectiveDate(a).getTime();
@@ -141,25 +146,51 @@ export function clusterMapPoints(items: MapMediaPoint[], zoom: number): MapClust
   });
 
   for (const item of sorted) {
-    const bucketLat = Math.round(item.latitude / bucketSize) * bucketSize;
-    const bucketLng = Math.round(item.longitude / bucketSize) * bucketSize;
-    const key = `${bucketLat}:${bucketLng}`;
-    const current = buckets.get(key);
-    if (current) {
-      current.push(item);
+    const position = projectMapPoint(item, worldSize);
+    const column = Math.floor(position.x / cellSize);
+    const row = Math.floor(position.y / cellSize);
+    let nearest: (typeof groups)[number] | undefined;
+    let nearestDistance = CLUSTER_RADIUS_PIXELS ** 2;
+
+    for (let dx = -1; dx <= 1; dx++) {
+      const neighborColumn = (column + dx + columnCount) % columnCount;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const group of buckets.get(`${neighborColumn}:${row + dy}`) ?? []) {
+          const rawX = Math.abs(position.x - group.x);
+          const distanceX = Math.min(rawX, worldSize - rawX);
+          const distance = distanceX ** 2 + (position.y - group.y) ** 2;
+          if (distance <= nearestDistance) {
+            nearest = group;
+            nearestDistance = distance;
+          }
+        }
+      }
+    }
+
+    if (nearest) {
+      nearest.items.push(item);
     } else {
-      buckets.set(key, [item]);
+      const group = { ...position, items: [item] };
+      const key = `${column}:${row}`;
+      const bucket = buckets.get(key) ?? [];
+      bucket.push(group);
+      buckets.set(key, bucket);
+      groups.push(group);
     }
   }
 
-  return Array.from(buckets.entries())
-    .map(([key, bucketItems]) => {
-      const avgLat = bucketItems.reduce((sum, item) => sum + item.latitude, 0) / bucketItems.length;
-      const avgLng = bucketItems.reduce((sum, item) => sum + item.longitude, 0) / bucketItems.length;
+  return groups
+    .map(({ items: bucketItems }) => {
+      const latitude = bucketItems.reduce((sum, item) => sum + item.latitude, 0) / bucketItems.length;
+      // Average longitudes around the first point so date-line clusters stay nearby.
+      const origin = bucketItems[0].longitude;
+      const averageLongitude = origin + bucketItems.reduce((sum, item) =>
+        sum + ((item.longitude - origin + 540) % 360 - 180), 0) / bucketItems.length;
+      const longitude = (averageLongitude + 540) % 360 - 180;
       return {
-        key,
-        latitude: avgLat,
-        longitude: avgLng,
+        key: bucketItems[0].id,
+        latitude,
+        longitude,
         count: bucketItems.length,
         items: bucketItems,
       };

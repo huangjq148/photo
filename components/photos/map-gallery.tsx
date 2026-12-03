@@ -205,7 +205,7 @@ export function MapGallery() {
     () => filteredPoints.find((point) => point.id === selectedId) ?? null,
     [filteredPoints, selectedId]
   );
-  const clusters = useMemo(() => clusterMapPoints(filteredPoints, zoom / 4), [filteredPoints, zoom]);
+  const clusters = useMemo(() => clusterMapPoints(filteredPoints, zoom), [filteredPoints, zoom]);
   const selectedGroup = useMemo(() => {
     if (!selectedPoint) return null;
     return clusters.find((cluster) => cluster.items.some((item) => item.id === selectedPoint.id)) ?? null;
