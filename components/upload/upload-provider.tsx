@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { GlobalUploadDialog, type UploadAlbum } from "@/components/upload/global-upload-dialog";
 
 type UploadLaunchOptions = {
@@ -9,6 +9,7 @@ type UploadLaunchOptions = {
 
 type UploadContextValue = {
   openUpload: (options?: UploadLaunchOptions) => void;
+  uploadRevision: number;
 };
 
 const UploadContext = createContext<UploadContextValue | null>(null);
@@ -36,6 +37,11 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const [createAlbumName, setCreateAlbumName] = useState("");
   const [createAlbumDescription, setCreateAlbumDescription] = useState("");
   const [creatingAlbum, setCreatingAlbum] = useState(false);
+
+  const [uploadRevision, setUploadRevision] = useState(0);
+  const handleUploaded = useCallback(() => {
+    setUploadRevision((revision) => revision + 1);
+  }, []);
 
   function openUpload(options?: UploadLaunchOptions) {
     setRequestedAlbumId(options?.albumId ?? null);
@@ -111,6 +117,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
 
   const value: UploadContextValue = {
     openUpload,
+    uploadRevision,
   };
 
   return (
@@ -135,6 +142,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         onCreateAlbumNameChange={setCreateAlbumName}
         onCreateAlbumDescriptionChange={setCreateAlbumDescription}
         onCreateAlbum={handleCreateAlbum}
+        onUploaded={handleUploaded}
       />
     </UploadContext.Provider>
   );

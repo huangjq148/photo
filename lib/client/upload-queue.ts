@@ -69,6 +69,7 @@ export type CreateUploadQueueControllerOptions = {
   createObjectURL?: (file: File) => string;
   revokeObjectURL?: (url: string) => void;
   onBatchComplete?: () => void;
+  onUploadSuccess?: () => void;
 };
 
 export type UploadQueueController = {
@@ -345,6 +346,7 @@ export function createUploadQueueController({
   createObjectURL,
   revokeObjectURL,
   onBatchComplete,
+  onUploadSuccess,
 }: CreateUploadQueueControllerOptions): UploadQueueController {
   let state = createInitialState();
   let nextId = 1;
@@ -400,6 +402,7 @@ export function createUploadQueueController({
           result: result.data,
         })
       );
+      onUploadSuccess?.();
     } else if (result.kind === "business-error") {
       syncState(
         uploadQueueReducer(state, {

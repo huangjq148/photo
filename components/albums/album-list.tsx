@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlbumCard } from "@/components/albums/album-card";
 import { CreateAlbumModal } from "@/components/albums/create-album-modal";
+import { useUpload } from "@/components/upload/upload-provider";
 import { useMessage } from "@/components/ui/message";
 
 type AlbumItem = {
@@ -22,6 +23,8 @@ type AlbumItem = {
 };
 
 export function AlbumList() {
+  const { uploadRevision } = useUpload();
+  const loadSequence = useRef(0);
   const [albums, setAlbums] = useState<AlbumItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,26 +36,31 @@ export function AlbumList() {
   const message = useMessage();
 
   async function load() {
+    const sequence = ++loadSequence.current;
     try {
-      setLoading(true);
-      const response = await fetch("/api/albums");
+      const response = await fetch("/api/albums", { cache: "no-store" });
+      if (sequence !== loadSequence.current) return;
       if (response.status === 401) {
         setAuthRequired(true);
         return;
       }
       const json = await response.json();
       if (!response.ok) throw new Error(json.error ?? "Failed to load albums");
+      if (sequence !== loadSequence.current) return;
       setAlbums(json.data);
+      setAuthRequired(false);
+      setError(null);
     } catch (err) {
+      if (sequence !== loadSequence.current) return;
       setError(err instanceof Error ? err.message : "Failed to load albums");
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [uploadRevision]);
 
   async function createAlbum() {
     if (!newName.trim()) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AddPhotosModal } from "@/components/albums/add-photos-modal";
 import { AlbumDetailHeader } from "@/components/albums/album-detail-header";
 import { AlbumManagementModal } from "@/components/albums/album-management-modal";
@@ -61,7 +61,9 @@ export function AlbumDetailPageError({
 }
 
 export function AlbumDetail({ albumId }: { albumId: string }) {
-  const { openUpload } = useUpload();
+  const { openUpload, uploadRevision } = useUpload();
+  const lastUploadRevision = useRef(uploadRevision);
+  const loadSequence = useRef(0);
   const [album, setAlbum] = useState<AlbumDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -85,7 +87,8 @@ export function AlbumDetail({ albumId }: { albumId: string }) {
     updateGalleryPreferences({ showTakenAt, photoSize });
   }, [photoSize, showTakenAt]);
 
-  async function load({ replaceBody }: { replaceBody: boolean }) {
+  async function load({ replaceBody, syncEditFields = true }: { replaceBody: boolean; syncEditFields?: boolean }) {
+    const sequence = ++loadSequence.current;
     if (replaceBody) {
       setLoading(true);
       setLoadError(null);
@@ -93,19 +96,23 @@ export function AlbumDetail({ albumId }: { albumId: string }) {
     }
 
     try {
-      const response = await fetch(`/api/albums/${albumId}`);
+      const response = await fetch(`/api/albums/${albumId}`, { cache: "no-store" });
       const json = await response.json();
       if (!response.ok) {
         throw new Error(json.error ?? "Failed to load album");
       }
 
+      if (sequence !== loadSequence.current) return;
       setAlbum(json.data);
-      setEditName(json.data.name);
-      setEditDesc(json.data.description ?? "");
-      setEditIsChildAlbum(Boolean(json.data.isChildAlbum));
-      setEditChildBirthDate(json.data.childBirthDate ?? "");
+      if (syncEditFields) {
+        setEditName(json.data.name);
+        setEditDesc(json.data.description ?? "");
+        setEditIsChildAlbum(Boolean(json.data.isChildAlbum));
+        setEditChildBirthDate(json.data.childBirthDate ?? "");
+      }
       setLoadError(null);
     } catch (err) {
+      if (sequence !== loadSequence.current) return;
       const text = err instanceof Error ? err.message : "Failed to load album";
       if (replaceBody) {
         setLoadError(text);
@@ -113,7 +120,7 @@ export function AlbumDetail({ albumId }: { albumId: string }) {
         message.error(text);
       }
     } finally {
-      if (replaceBody) {
+      if (sequence === loadSequence.current) {
         setLoading(false);
       }
     }
@@ -130,6 +137,12 @@ export function AlbumDetail({ albumId }: { albumId: string }) {
 
     void load({ replaceBody: false });
   }, [refreshToken]);
+
+  useEffect(() => {
+    if (lastUploadRevision.current === uploadRevision) return;
+    lastUploadRevision.current = uploadRevision;
+    void load({ replaceBody: album === null, syncEditFields: album === null });
+  }, [uploadRevision]);
 
   async function handleSave() {
     if (!editName.trim()) {
@@ -284,7 +297,7 @@ export function AlbumDetail({ albumId }: { albumId: string }) {
           key={photoRefreshToken}
           albumId={albumId}
           isDefaultAlbum={album.isDefault}
-          refreshSignal={photoRefreshToken}
+          refreshSignal={photoRefreshToken + uploadRevision}
           onSetCover={(photoId) => {
             void handleSetCover(photoId);
           }}

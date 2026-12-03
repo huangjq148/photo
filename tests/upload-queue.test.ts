@@ -203,6 +203,27 @@ describe("createUploadQueueController", () => {
     expect(onBatchComplete).toHaveBeenCalledTimes(1);
   });
 
+  it("reports successful uploads immediately while other files are pending", async () => {
+    const onUploadSuccess = vi.fn();
+    const pending = createDeferred<UploadRequestResult>();
+    const controller = createUploadQueueController({
+      albumId: "album-1",
+      onUploadSuccess,
+      requestUpload: ({ file }) =>
+        file.name === "saved.png"
+          ? Promise.resolve({ kind: "success", status: 201, data: {} })
+          : pending.promise,
+    });
+
+    controller.enqueueFiles([createFile("saved.png"), createFile("pending.png")]);
+    await vi.waitFor(() => expect(controller.getState().activeCount).toBe(1));
+    expect(onUploadSuccess).toHaveBeenCalledTimes(1);
+
+    pending.resolve({ kind: "business-error", status: 400, code: "INVALID", error: "上传失败" });
+    await vi.waitFor(() => expect(controller.getState().activeCount).toBe(0));
+    expect(onUploadSuccess).toHaveBeenCalledTimes(1);
+  });
+
   it("revokes local preview urls when the queue is disposed", () => {
     const revokeObjectURL = vi.fn();
     const controller = createUploadQueueController({

@@ -93,7 +93,7 @@ export function GlobalUploadDialog({
 
     const controller = createUploadQueueController({
       albumId: selectedAlbum.id,
-      onBatchComplete: onUploaded,
+      onUploadSuccess: onUploaded,
     });
 
     controllerRef.current = controller;
