@@ -220,7 +220,7 @@ export function UploadQueue({
                     <button
                       type="button"
                       onClick={() => onRemoveItem(item.id)}
-                      className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--danger)] px-3 text-xs font-bold text-black"
+                      className="inline-flex h-9 items-center justify-center rounded-lg border border-red-300/40 bg-red-950/70 px-3 text-xs font-bold text-red-100 transition-colors hover:bg-red-900/80"
                     >
                       移除
                     </button>

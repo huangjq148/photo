@@ -225,7 +225,7 @@ export function PhotoUploadForm({ albumId, onUploaded }: PhotoUploadFormProps) {
                 <button
                   type="button"
                   onClick={() => removeItem(item.id)}
-                  className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--danger)] px-4 text-sm font-bold text-black"
+                  className="inline-flex h-9 items-center justify-center rounded-lg border border-red-300/40 bg-red-950/70 px-4 text-sm font-bold text-red-100 transition-colors hover:bg-red-900/80"
                 >
                   移除
                 </button>
