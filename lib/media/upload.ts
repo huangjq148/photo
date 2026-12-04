@@ -3,7 +3,7 @@ import { mkdir, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import sharp from "sharp";
-import type { PhotoStatus, PrismaClient } from "@prisma/client";
+import type { PhotoStatus, Prisma, PrismaClient } from "@prisma/client";
 import { getStorageLayout } from "@/lib/storage/paths";
 import { assertCanUpload } from "@/lib/membership";
 import {
@@ -25,15 +25,6 @@ type UploadInput = {
   albumId: string;
   userId: string;
   file: File;
-};
-
-export type StorageReservationTransaction = {
-  user: {
-    updateMany: (args: {
-      where: { id: string; storage_used: { lte: bigint } };
-      data: { storage_used: { increment: bigint } };
-    }) => Promise<{ count: number }>;
-  };
 };
 
 export type UploadResult = {
@@ -65,22 +56,17 @@ function checksum(buffer: Buffer): string {
 }
 
 export async function reserveStorageWithinLimit(
-  tx: StorageReservationTransaction,
+  tx: Pick<Prisma.TransactionClient, "$executeRaw">,
   userId: string,
   uploadSize: bigint,
-  storageLimit: bigint,
 ) {
-  const result = await tx.user.updateMany({
-    where: {
-      id: userId,
-      storage_used: { lte: storageLimit - uploadSize },
-    },
-    data: {
-      storage_used: { increment: uploadSize },
-    },
-  });
+  const updated = await tx.$executeRaw`
+    UPDATE "User"
+    SET storage_used = storage_used + ${uploadSize}
+    WHERE id = ${userId}::uuid AND storage_used <= storage_limit - ${uploadSize}
+  `;
 
-  if (result.count !== 1) {
+  if (updated !== 1) {
     throw new Error("存储空间不足");
   }
 }
@@ -302,7 +288,7 @@ export async function uploadPhotoToAlbum(
         },
       });
 
-      await reserveStorageWithinLimit(tx, input.userId, uploadSize, user.storage_limit);
+      await reserveStorageWithinLimit(tx, input.userId, uploadSize);
 
       // Touch album updated_at
       await tx.album.update({

@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { HardDrive } from "lucide-react";
 import type { AdminUserListItem } from "@/lib/admin/users";
+import { AdminStorageLimitModal } from "@/components/admin/admin-storage-limit-modal";
+import { useMessage } from "@/components/ui/message";
 
 function formatBytes(value: string) {
   const bytes = Number(value);
@@ -46,6 +48,9 @@ export function AdminUserTable({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [quotaUser, setQuotaUser] = useState<AdminUserListItem | null>(null);
+  const message = useMessage();
+  const closeQuota = useCallback(() => setQuotaUser(null), []);
   const query = useMemo(() => new URLSearchParams(searchParams.toString()), [searchParams]);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -124,7 +129,7 @@ export function AdminUserTable({
               {items.length === 0 ? <tr><td colSpan={5} className="px-4 py-12 text-center text-sm text-white/50">没有找到匹配的用户</td></tr> : items.map((user) => {
                 const limit = Number(user.storageLimit);
                 const used = Number(user.storageUsed);
-                const percent = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+                const percent = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : used > 0 ? 100 : 0;
                 return <tr key={user.id} className="align-top transition hover:bg-white/[0.025]">
                   <td className="px-4 py-4"><div className="flex items-center gap-3">
                     {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-11 w-11 rounded-2xl object-cover" /> : <div aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-2xl bg-white text-sm font-black text-black">{initials(user)}</div>}
@@ -133,7 +138,11 @@ export function AdminUserTable({
                   <td className="px-4 py-4"><div className="flex min-w-48 items-center gap-3"><HardDrive size={16} className="shrink-0 text-white/45" /><div className="w-full"><div className="flex justify-between gap-3 text-sm"><span className="text-white/80">{formatBytes(user.storageUsed)}</span><span className="text-xs text-white/40">{formatBytes(user.storageLimit)}</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full ${percent >= 90 ? "bg-rose-400" : "bg-sky-300"}`} style={{ width: `${percent}%` }} /></div></div></div></td>
                   <td className="px-4 py-4"><div className="grid gap-1 text-sm text-white/70"><span>{user.uploadCount} 张照片</span><span>{user.albumCount} 个相册 · {user.membershipCount} 个加入</span></div></td>
                   <td className="px-4 py-4 text-sm text-white/70">{formatDate(user.createdAt)}</td>
-                  <td className="px-4 py-4"><div className="flex flex-wrap gap-2"><button type="button" onClick={() => resetPassword(user)} disabled={busyUserId === user.id} className="whitespace-nowrap rounded-full border border-white/10 px-3 py-2 text-xs text-white/65 transition hover:bg-white/8 disabled:cursor-wait disabled:opacity-50">重置密码</button><button type="button" onClick={() => deleteUser(user)} disabled={busyUserId === user.id} className="whitespace-nowrap rounded-full border border-rose-300/20 px-3 py-2 text-xs text-rose-200/80 transition hover:bg-rose-400/10 disabled:cursor-wait disabled:opacity-50">删除</button></div></td>
+                  <td className="px-4 py-4"><div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => setQuotaUser(user)} disabled={busyUserId === user.id} className="whitespace-nowrap rounded-full border border-white/10 px-3 py-2 text-xs text-white/85 transition hover:bg-white/8 disabled:opacity-50">设置空间上限</button>
+                    <button type="button" onClick={() => resetPassword(user)} disabled={busyUserId === user.id} className="whitespace-nowrap rounded-full border border-white/10 px-3 py-2 text-xs text-white/65 transition hover:bg-white/8 disabled:cursor-wait disabled:opacity-50">重置密码</button>
+                    <button type="button" onClick={() => deleteUser(user)} disabled={busyUserId === user.id} className="whitespace-nowrap rounded-full border border-rose-300/20 px-3 py-2 text-xs text-rose-200/80 transition hover:bg-rose-400/10 disabled:cursor-wait disabled:opacity-50">删除</button>
+                  </div></td>
                 </tr>;
               })}
             </tbody>
@@ -145,6 +154,17 @@ export function AdminUserTable({
         <Link aria-disabled={page <= 1} className={`rounded-full border border-white/10 px-4 py-2 transition ${page <= 1 ? "pointer-events-none opacity-40" : "hover:bg-white/8"}`} href={{ pathname, query: Object.fromEntries(new URLSearchParams(buildQuery(query, { page: Math.max(1, page - 1) }))) }}>上一页</Link>
         <Link aria-disabled={page >= totalPages} className={`rounded-full border border-white/10 px-4 py-2 transition ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:bg-white/8"}`} href={{ pathname, query: Object.fromEntries(new URLSearchParams(buildQuery(query, { page: Math.min(totalPages, page + 1) }))) }}>下一页</Link>
       </div></nav>
+      {quotaUser ? (
+        <AdminStorageLimitModal
+          user={quotaUser}
+          onClose={closeQuota}
+          onSaved={() => {
+            closeQuota();
+            message.success("空间上限已更新");
+            router.refresh();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

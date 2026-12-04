@@ -139,6 +139,28 @@ test.describe.serial("admin smoke", () => {
     await prisma.$disconnect();
   });
 
+  test("saves a user's storage limit in the console and keeps existing media", async ({ page }) => {
+    const token = createAdminSessionToken({ secret: e2eJwtSecret }).token;
+    await page.context().addCookies([{ name: getAdminSessionCookieName(), value: token, url: "http://127.0.0.1:3001" }]);
+    await page.goto(`/admin/users?keyword=${encodeURIComponent(adminEmail)}`);
+
+    const row = page.getByRole("row").filter({ hasText: adminEmail });
+    await row.getByRole("button", { name: "设置空间上限" }).click();
+    const dialog = page.getByRole("dialog", { name: "设置空间上限" });
+    await expect(dialog.getByLabel("最大空间")).toHaveValue("10");
+    await dialog.getByLabel("最大空间").fill("-1");
+    await dialog.getByRole("button", { name: "保存上限" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("有效的非负整数");
+    await dialog.getByLabel("最大空间").fill("0");
+    await dialog.getByRole("button", { name: "保存上限" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row).toContainText("0 B");
+
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: adminEmail } });
+    expect(user.storage_limit).toBe(0n);
+    expect(await prisma.media.count({ where: { uploader_id: user.id } })).toBe(1);
+  });
+
   test("logs in, previews a photo, and deletes an orphan file", async ({ page }) => {
     const adminToken = createAdminSessionToken({
       secret: e2eJwtSecret,
