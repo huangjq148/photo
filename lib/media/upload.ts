@@ -130,7 +130,7 @@ export async function uploadPhotoToAlbum(
   const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
 
   if (input.file.size > maxSize) {
-    throw new Error(isVideo ? "视频大小超过500MB限制" : "图片大小超过20MB限制");
+    throw new Error(isVideo ? "视频大小超过500MB限制" : "图片大小超过100MB限制");
   }
 
   await assertCanUpload(prisma, input.albumId, input.userId);
