@@ -75,3 +75,39 @@ test("切换时间线排序会重载第一页，并按新方向继续分页", as
     await expect(control).toHaveCSS("border-top-color", "rgba(255, 255, 255, 0.12)");
   }
 });
+
+test("时间线首屏和下一页失败后可以分别重试", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 960 });
+  const recent = photo("最近上传", "2026-12-03T12:00:00.000Z");
+  const earlier = photo("更早上传", "2026-12-02T12:00:00.000Z");
+  let initialRequests = 0;
+  let nextRequests = 0;
+
+  await page.route("**/api/timeline?*", async (route) => {
+    const cursor = new URL(route.request().url()).searchParams.get("cursor");
+    if (cursor ? ++nextRequests === 1 : ++initialRequests === 1) {
+      await route.fulfill({ status: 503, json: { error: "暂时不可用" } });
+      return;
+    }
+    await route.fulfill({ json: { data: {
+      items: [cursor ? earlier : recent],
+      hasMore: !cursor,
+      nextCursor: cursor ? null : "next-page",
+    } } });
+  });
+
+  await page.goto("/timeline");
+  const complete = page.getByText("已加载全部时间线内容");
+  const retry = page.getByRole("button", { name: "重新加载时间线" });
+  await expect(retry).toBeVisible();
+  await expect(complete).toHaveCount(0);
+  await retry.click();
+
+  const retryMore = page.getByRole("button", { name: "重试加载更多" });
+  await expect(retryMore).toBeVisible();
+  await expect(page.getByRole("heading", { name: recent.displayName })).toBeVisible();
+  expect(nextRequests).toBe(1);
+  await retryMore.click();
+  await expect(page.getByRole("heading", { name: earlier.displayName })).toBeVisible();
+  await expect(complete).toBeVisible();
+});

@@ -15,6 +15,7 @@ describe("GlobalUploadDialog", () => {
     const html = renderToStaticMarkup(
       createElement(GlobalUploadDialog, {
         open: true,
+        minimized: false,
         albums: [
           {
             id: "album-1",
@@ -40,6 +41,8 @@ describe("GlobalUploadDialog", () => {
         createAlbumDescription: "",
         creatingAlbum: false,
         onClose: () => undefined,
+        onMinimize: () => undefined,
+        onMinimizedStatusChange: () => undefined,
         onSearchChange: () => undefined,
         onSelectAlbum: () => undefined,
         onOpenCreateAlbum: () => undefined,

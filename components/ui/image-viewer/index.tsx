@@ -43,6 +43,7 @@ interface ImageViewerProps {
   imgClassName?: string
   previewImageClassName?: string
   title?: string
+  triggerHint?: string
   items?: ImageViewerNavigationItem[]
   initialItemId?: string
   hasMore?: boolean
@@ -60,6 +61,7 @@ export default function ImageViewer({
   imgClassName = '',
   previewImageClassName = '',
   title = '原图预览',
+  triggerHint,
   items,
   initialItemId,
   hasMore = false,
@@ -563,13 +565,13 @@ export default function ImageViewer({
       <button
         type="button" onClick={openViewer}
         className={`group relative block overflow-hidden ${className}`}
-        aria-label={`查看图片：${alt}`}
+        aria-label={`${triggerHint ?? (mediaType === 'video' ? '查看视频' : '查看图片')}：${alt}`}
       >
         <img src={src} alt={alt} draggable={false} className={imgClassName} />
         <span className="pointer-events-none absolute inset-0 transition-colors group-hover:bg-black/5 dark:group-hover:bg-white/5" />
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
           <span className="rounded-full bg-black/40 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm dark:bg-black/55">
-            {mediaType === 'video' ? '点击播放视频' : '点击查看原图'}
+            {triggerHint ?? (mediaType === 'video' ? '点击播放视频' : '点击查看原图')}
           </span>
         </span>
       </button>

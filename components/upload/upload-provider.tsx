@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { GlobalUploadDialog, type UploadAlbum } from "@/components/upload/global-upload-dialog";
 
 type UploadLaunchOptions = {
@@ -9,6 +9,7 @@ type UploadLaunchOptions = {
 
 type UploadContextValue = {
   openUpload: (options?: UploadLaunchOptions) => void;
+  minimizedUploadStatus: string | null;
   uploadRevision: number;
 };
 
@@ -26,7 +27,9 @@ async function fetchUploadAlbums(): Promise<UploadAlbum[]> {
 }
 
 export function UploadProvider({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const [display, setDisplay] = useState<"closed" | "open" | "minimized">("closed");
+  const [minimizedUploadStatus, setMinimizedUploadStatus] = useState<string | null>(null);
+  const sessionOpen = display !== "closed";
   const [requestedAlbumId, setRequestedAlbumId] = useState<string | null>(null);
   const [albums, setAlbums] = useState<UploadAlbum[]>([]);
   const [loadingAlbums, setLoadingAlbums] = useState(false);
@@ -46,10 +49,13 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   }, []);
 
   function openUpload(options?: UploadLaunchOptions) {
-    if (open) return;
-    setRequestedAlbumId(options?.albumId ?? null);
-    setOpen(true);
+    if (display === "closed") {
+      setRequestedAlbumId(options?.albumId ?? null);
+    }
+    setDisplay("open");
   }
+
+  const minimizeUpload = useCallback(() => setDisplay("minimized"), []);
 
   const closeCreateAlbum = useCallback(() => {
     setShowCreateAlbum(false);
@@ -58,7 +64,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
 
   const closeUpload = useCallback(() => {
     albumRequest.current += 1;
-    setOpen(false);
+    setDisplay("closed");
     setRequestedAlbumId(null);
     setSearch("");
     setSelectedAlbumId(null);
@@ -90,12 +96,12 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    if (!open) {
+    if (!sessionOpen) {
       return;
     }
 
     void refreshAlbums(requestedAlbumId);
-  }, [open, requestedAlbumId]);
+  }, [sessionOpen, requestedAlbumId]);
 
   async function handleCreateAlbum() {
     if (creatingAlbum || !createAlbumName.trim()) {
@@ -131,6 +137,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
 
   const value: UploadContextValue = {
     openUpload,
+    minimizedUploadStatus: display === "minimized" ? minimizedUploadStatus : null,
     uploadRevision,
   };
 
@@ -138,7 +145,8 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     <UploadContext.Provider value={value}>
       {children}
       <GlobalUploadDialog
-        open={open}
+        open={sessionOpen}
+        minimized={display === "minimized"}
         albums={albums}
         loadingAlbums={loadingAlbums}
         loadError={loadError}
@@ -150,6 +158,8 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         creatingAlbum={creatingAlbum}
         createAlbumError={createAlbumError}
         onClose={closeUpload}
+        onMinimize={minimizeUpload}
+        onMinimizedStatusChange={setMinimizedUploadStatus}
         onSearchChange={setSearch}
         onSelectAlbum={setSelectedAlbumId}
         onOpenCreateAlbum={() => {

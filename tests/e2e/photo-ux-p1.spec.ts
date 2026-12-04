@@ -217,14 +217,14 @@ test.describe.serial("photo ux p1", () => {
     await expect(page.getByRole("dialog", { name: "照片操作" })).toContainText("large");
   });
 
-  test("blocks closing an active upload dialog until the confirmation is handled", async ({ page }) => {
+  test("keeps the upload queue active across navigation after closing its dialog", async ({ page }) => {
     await openAlbum(page);
 
     await page.getByRole("button", { name: "上传新照片" }).click();
     const uploadDialog = page.getByRole("dialog", { name: "上传照片" });
     await expect(uploadDialog).toBeVisible();
 
-    let releaseUpload: (() => void) | null = null;
+    let releaseUpload!: () => void;
     const uploadGate = new Promise<void>((resolve) => {
       releaseUpload = resolve;
     });
@@ -237,21 +237,34 @@ test.describe.serial("photo ux p1", () => {
       });
     });
 
-    await uploadDialog.locator('input[type="file"]').setInputFiles([
-      { name: "pending-upload.png", mimeType: "image/png", buffer: tinyPng },
-    ]);
-    await expect(uploadDialog.getByText("pending-upload")).toBeVisible();
+    try {
+      await uploadDialog.locator('input[type="file"]').setInputFiles([
+        { name: "pending-upload.png", mimeType: "image/png", buffer: tinyPng },
+      ]);
+      await expect(uploadDialog.getByText("pending-upload")).toBeVisible();
 
-    let confirmMessage = "";
-    page.once("dialog", async (confirm) => {
-      confirmMessage = confirm.message();
-      await confirm.dismiss();
-      releaseUpload?.();
-    });
+      await uploadDialog.getByRole("button", { name: "关闭弹框" }).click();
+      await expect(uploadDialog).toBeHidden();
+      await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "时间线" }).click();
+      await expect(page).toHaveURL(/\/timeline$/);
 
-    await uploadDialog.getByRole("button", { name: "关闭弹框" }).click({ force: true });
-    expect(confirmMessage).toContain("关闭后会取消正在上传的项目");
-    await expect(uploadDialog).toBeVisible();
+      await page.getByRole("button", { name: /查看上传队列，上传中 \d+%/ }).click();
+      await expect(uploadDialog.getByText("pending-upload")).toBeVisible();
+
+      const confirm = page.waitForEvent("dialog");
+      const clickCancel = uploadDialog.getByRole("button", { name: "取消全部" }).click();
+      const prompt = await confirm;
+      await prompt.dismiss();
+      await clickCancel;
+      expect(prompt.message()).toContain("取消所有正在上传和排队中的文件");
+
+      await uploadDialog.getByRole("button", { name: "最小化" }).click();
+      releaseUpload();
+      await page.getByRole("button", { name: "查看上传队列，上传完成" }).click();
+      await expect(uploadDialog.getByText("已完成", { exact: true })).toBeVisible();
+    } finally {
+      releaseUpload();
+    }
   });
 
   test("handles batch partial failures and undoing a removal", async ({ page }) => {

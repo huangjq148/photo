@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { MoreHorizontal, X, Image } from "lucide-react";
 import type { Route } from "next";
+import { albumListOriginParam } from "@/lib/client/album-list-navigation";
 
 type AlbumCardProps = {
   albumId: string;
@@ -18,6 +19,8 @@ type AlbumCardProps = {
   memberCount: number;
   role: string;
   updatedAt: string;
+  listSearch?: string;
+  onNavigate?: () => void;
 };
 
 function formatTime(dateStr: string) {
@@ -36,10 +39,16 @@ export function AlbumCard({
   memberCount,
   role,
   updatedAt,
+  listSearch,
+  onNavigate,
 }: AlbumCardProps) {
   const [showInfo, setShowInfo] = useState(false);
 
   const displayCover = coverUrl || lastPhotoUrl;
+  const href = {
+    pathname: `/albums/${albumId}` as Route,
+    query: listSearch === undefined ? undefined : { [albumListOriginParam]: listSearch },
+  };
 
   return (
     <div className="group relative aspect-[4/3] overflow-hidden rounded-2xl noir-glass-panel transition duration-200 hover:-translate-y-1 hover:border-[var(--border-strong)] active:border-[var(--border-strong)]">
@@ -99,7 +108,8 @@ export function AlbumCard({
           </div>
 
           <Link
-            href={`/albums/${albumId}` as Route}
+            href={href}
+            onNavigate={onNavigate}
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] py-2.5 text-sm font-bold text-black transition hover:bg-white"
           >
             进入相册
@@ -149,7 +159,8 @@ export function AlbumCard({
 
       {/* Clickable area to navigate */}
       <Link
-        href={`/albums/${albumId}` as Route}
+        href={href}
+        onNavigate={onNavigate}
         className="absolute inset-0 z-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--film)]"
         aria-label={name}
       >

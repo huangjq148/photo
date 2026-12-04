@@ -1,5 +1,5 @@
-/* eslint-disable @next/next/no-img-element */
 import { notFound } from "next/navigation";
+import ImageViewer, { type ImageViewerNavigationItem } from "@/components/ui/image-viewer";
 import { prisma } from "@/lib/db";
 import { getPublicAlbumShare } from "@/lib/albums/shares";
 
@@ -23,6 +23,25 @@ export default async function AlbumSharePage({ params }: SharePageProps) {
 
   try {
     const share = await getPublicAlbumShare(prisma, token);
+    const entries = share.photos.map((photo) => {
+      const baseUrl = `/api/album-shares/${token}/files/${photo.id}`;
+      const name = photo.displayName?.trim() || photo.originalName;
+      const downloadUrl = share.allowDownload ? `${baseUrl}/original` : undefined;
+      const isVideo = photo.mediaType === "video";
+      const videoSrc = isVideo ? downloadUrl : undefined;
+
+      const item = {
+        id: photo.id,
+        mediaType: videoSrc ? "video" : "image",
+        src: `${baseUrl}/thumbnail`,
+        previewSrc: `${baseUrl}/preview`,
+        videoSrc,
+        alt: name,
+        title: name,
+      } satisfies ImageViewerNavigationItem;
+      return { photo, item, downloadUrl, isVideo };
+    });
+    const items = entries.map(({ item }) => item);
 
     return (
       <main className="min-h-dvh bg-black px-4 py-5 text-[var(--text)] sm:px-10 sm:py-8">
@@ -45,44 +64,37 @@ export default async function AlbumSharePage({ params }: SharePageProps) {
             </div>
 
             <div className="grid gap-4 p-5 sm:p-7 md:grid-cols-2 xl:grid-cols-3">
-              {share.photos.map((photo) => {
-                const thumbnailUrl = `/api/album-shares/${token}/files/${photo.id}/thumbnail`;
-                const previewUrl = `/api/album-shares/${token}/files/${photo.id}/preview`;
-                const originalUrl = `/api/album-shares/${token}/files/${photo.id}/original`;
+              {entries.map(({ photo, item, downloadUrl, isVideo }) => {
+                const triggerHint = isVideo
+                  ? (item.videoSrc ? undefined : "查看视频封面")
+                  : "查看图片预览";
 
                 return (
                   <article
                     key={photo.id}
                     className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-strong)]/80"
                   >
-                    <a href={share.allowDownload ? originalUrl : previewUrl} className="block">
-                      <div className="relative aspect-[4/3] overflow-hidden bg-black">
-                        <img
-                          src={thumbnailUrl}
-                          alt={photo.displayName?.trim() || photo.originalName}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    </a>
+                    <ImageViewer
+                      {...item}
+                      items={items}
+                      initialItemId={item.id}
+                      triggerHint={triggerHint}
+                      className="aspect-[4/3] w-full cursor-pointer bg-black focus-visible:-outline-offset-4"
+                      imgClassName="h-full w-full object-cover"
+                    />
                     <div className="space-y-3 p-4">
                       <div>
                         <p className="truncate text-sm font-semibold text-[var(--text)]">
-                          {photo.displayName?.trim() || photo.originalName}
+                          {item.title}
                         </p>
                         <p className="mt-1 text-xs text-[var(--muted)]">
-                          {photo.mediaType === "video" ? "视频" : "图片"} · {photo.width} × {photo.height}
+                          {isVideo ? "视频" : "图片"} · {photo.width} × {photo.height}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <a
-                          href={previewUrl}
-                          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border)] px-4 text-xs font-bold text-[var(--text)]"
-                        >
-                          预览
-                        </a>
-                        {share.allowDownload ? (
+                        {downloadUrl ? (
                           <a
-                            href={originalUrl}
+                            href={downloadUrl}
                             download={photo.originalName}
                             className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-xs font-bold text-black"
                           >

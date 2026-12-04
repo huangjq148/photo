@@ -46,7 +46,7 @@ const mainTabs: MainTab[] = [
 export function MobileNavigation() {
   const pathname = usePathname();
   const router = useRouter();
-  const { openUpload } = useUpload();
+  const { openUpload, minimizedUploadStatus } = useUpload();
   const [moreOpen, setMoreOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
@@ -174,13 +174,13 @@ export function MobileNavigation() {
                 key={tab.key}
                 type="button"
                 onClick={() => openUpload()}
-                aria-label={tab.label}
+                aria-label={minimizedUploadStatus ? `查看上传队列，${minimizedUploadStatus}` : tab.label}
                 className="flex min-h-14 min-w-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-medium text-[var(--muted)] transition active:bg-white/[0.06] active:scale-95"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent)] text-black">
                   <Icon size={20} strokeWidth={2.5} aria-hidden="true" />
                 </div>
-                <span>{tab.label}</span>
+                <span>{minimizedUploadStatus ?? tab.label}</span>
               </button>
             );
           }

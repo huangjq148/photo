@@ -145,23 +145,12 @@ function formatMonthLabel(date: Date) {
 }
 
 export async function getMemoryDashboard(prisma: PrismaClient, userId: string, now = new Date()): Promise<MemoryDashboard> {
-  const month = now.getMonth() + 1;
-  const day = now.getDate();
   const year = now.getFullYear();
   const monthStart = new Date(year, now.getMonth(), 1);
   const yearStart = new Date(year, 0, 1);
 
-  const [onThisDayItems, childAlbums, annualItems] = await Promise.all([
-    loadMediaRows(
-      prisma,
-      userId,
-      Prisma.sql`
-        m.taken_at IS NOT NULL
-        AND EXTRACT(MONTH FROM m.taken_at) = ${month}
-        AND EXTRACT(DAY FROM m.taken_at) = ${day}
-      `,
-      12
-    ),
+  const [onThisDay, childAlbums, annualItems] = await Promise.all([
+    getOnThisDayMemory(prisma, userId, now),
     prisma.album.findMany({
       where: {
         is_child_album: true,
@@ -228,11 +217,24 @@ export async function getMemoryDashboard(prisma: PrismaClient, userId: string, n
     .slice(0, 3);
 
   return {
-    onThisDay: {
-      title: `${month}月${day}日 · 往年今日`,
-      items: onThisDayItems,
-    },
+    onThisDay,
     childReports,
     annualHighlights,
   };
+}
+
+export async function getOnThisDayMemory(prisma: PrismaClient, userId: string, now = new Date()): Promise<OnThisDayMemory> {
+  const month = now.getMonth() + 1;
+  const day = now.getDate();
+  const items = await loadMediaRows(
+    prisma,
+    userId,
+    Prisma.sql`
+      m.taken_at IS NOT NULL
+      AND EXTRACT(MONTH FROM m.taken_at) = ${month}
+      AND EXTRACT(DAY FROM m.taken_at) = ${day}
+    `,
+    12
+  );
+  return { title: `${month}月${day}日 · 往年今日`, items };
 }

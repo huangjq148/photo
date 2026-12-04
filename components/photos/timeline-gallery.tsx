@@ -121,6 +121,7 @@ export function TimelineGallery() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<TimelineSortOrder>("desc");
   const [groupMode, setGroupMode] = useState<TimelineGroupMode>("day");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -158,6 +159,7 @@ export function TimelineGallery() {
     setLoading(true);
     setLoadingMore(false);
     setError(null);
+    setLoadMoreError(null);
 
     async function loadFirstPage() {
       try {
@@ -197,6 +199,7 @@ export function TimelineGallery() {
     if (signal.aborted) return;
     loadingRef.current = true;
     setLoadingMore(true);
+    setLoadMoreError(null);
 
     try {
       const data = await fetchTimelinePage(sortOrder, signal, nextCursor);
@@ -207,7 +210,7 @@ export function TimelineGallery() {
       setNextCursor(data.nextCursor);
     } catch (err) {
       if (!signal.aborted) {
-        message.error(err instanceof Error ? err.message : "加载更多失败");
+        setLoadMoreError(err instanceof Error ? err.message : "加载更多失败");
       }
     } finally {
       if (!signal.aborted) {
@@ -215,11 +218,11 @@ export function TimelineGallery() {
         setLoadingMore(false);
       }
     }
-  }, [sortOrder, refreshToken, message, nextCursor]);
+  }, [sortOrder, refreshToken, nextCursor]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    if (!sentinel || !hasMore || loading || loadingMore) {
+    if (!sentinel || !hasMore || loading || loadingMore || loadMoreError) {
       return;
     }
 
@@ -237,7 +240,7 @@ export function TimelineGallery() {
     return () => {
       observer.disconnect();
     };
-  }, [hasMore, loading, loadingMore, loadNextPage]);
+  }, [hasMore, loading, loadingMore, loadMoreError, loadNextPage]);
 
   function toggleSelection(itemId: string) {
     setSelectedIds((current) =>
@@ -336,7 +339,7 @@ export function TimelineGallery() {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-sm text-[var(--muted)]">
-                {loading ? "加载时间线…" : `共 ${items.length} 项，${hasMore ? "继续向下滚动可加载更多" : "已加载全部内容"}`}
+                {loading ? "加载时间线…" : error ? "时间线暂不可用" : `已加载 ${items.length} 项`}
               </p>
               <PhotoGallerySizeControl value={photoSize} onChange={setPhotoSize} compact />
             </div>
@@ -429,7 +432,16 @@ export function TimelineGallery() {
       </div>
 
       {!loading && error ? (
-        <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-950/30 p-6 text-[var(--danger)]">{error}</div>
+        <div className="noir-glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 sm:p-6">
+          <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>
+          <button
+            type="button"
+            onClick={() => setRefreshToken((current) => current + 1)}
+            className="min-h-11 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-semibold hover:bg-white/[0.08]"
+          >
+            重新加载时间线
+          </button>
+        </div>
       ) : null}
       {!loading && !error && items.length === 0 ? (
         <div className="noir-glass-panel rounded-2xl p-6 text-[var(--muted)]">暂无可浏览的时间线内容</div>
@@ -500,16 +512,28 @@ export function TimelineGallery() {
         ))}
       </div>
 
-      {!loading && hasMore && items.length > 0 ? (
+      {!loading && !error && hasMore && items.length > 0 ? (
         <>
           <div ref={sentinelRef} className="h-1" />
           {loadingMore ? (
-            <div className="py-4 text-center text-sm text-[var(--muted)]">加载更多...</div>
+            <div role="status" className="py-4 text-center text-sm text-[var(--muted)]">加载更多...</div>
+          ) : null}
+          {loadMoreError ? (
+            <div className="flex flex-wrap items-center justify-center gap-3 py-4">
+              <p role="alert" className="text-sm text-[var(--danger)]">{loadMoreError}</p>
+              <button
+                type="button"
+                onClick={() => void loadNextPage()}
+                className="min-h-11 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-semibold hover:bg-white/[0.08]"
+              >
+                重试加载更多
+              </button>
+            </div>
           ) : null}
         </>
-      ) : (
+      ) : !loading && !error && !hasMore && items.length > 0 ? (
         <div className="timeline-end-marker">已加载全部时间线内容</div>
-      )}
+      ) : null}
 
       <BatchAddPhotosToAlbumModal
         open={batchAddOpen}

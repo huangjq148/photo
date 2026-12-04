@@ -46,7 +46,7 @@ export function AppShell({
 
 function WorkspaceShell({ children, pathname }: { children: ReactNode; pathname: string }) {
   const router = useRouter();
-  const { openUpload } = useUpload();
+  const { openUpload, minimizedUploadStatus } = useUpload();
   const [moreOpen, setMoreOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const activeMoreItem = moreMenuItems.find((item) => pathname.startsWith(item.href));
@@ -185,10 +185,11 @@ function WorkspaceShell({ children, pathname }: { children: ReactNode; pathname:
             <button
               type="button"
               onClick={() => openUpload()}
+              aria-label={minimizedUploadStatus ? `查看上传队列，${minimizedUploadStatus}` : undefined}
               className="ml-2 inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-bold text-[var(--text)] transition hover:border-white/35 hover:bg-white/[0.08]"
             >
               <Upload aria-hidden="true" size={16} />
-              上传
+              {minimizedUploadStatus ?? "上传"}
             </button>
           </div>
 

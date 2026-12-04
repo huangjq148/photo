@@ -156,6 +156,13 @@ export function galleryUrlStateToParams(state: GalleryUrlState): URLSearchParams
   return params;
 }
 
+function mergeGalleryUrlState(params: URLSearchParams, state: GalleryUrlState) {
+  const next = new URLSearchParams(params);
+  for (const key of GALLERY_PARAM_KEYS) next.delete(key);
+  for (const [key, value] of galleryUrlStateToParams(state)) next.set(key, value);
+  return next;
+}
+
 // ─── Hook ──────────────────────────────────────────────────────────────
 
 type UseGalleryQueryOptions = {
@@ -186,7 +193,7 @@ export function useGalleryQuery({ initialSearch = "", onCommit }: UseGalleryQuer
         onCommit?.(value);
         const current = parseGalleryUrlState(searchParams);
         current.q = value;
-        const next = galleryUrlStateToParams(current);
+        const next = mergeGalleryUrlState(searchParams, current);
         startTransition(() => {
           const nextHref = next.size > 0 ? `${pathname}?${next.toString()}` : pathname;
           router.replace(nextHref as never, { scroll: false });
@@ -229,7 +236,7 @@ export function useGalleryQuery({ initialSearch = "", onCommit }: UseGalleryQuer
   const pushUrlState = useCallback(
     (patch: Partial<GalleryUrlState>) => {
       const current = parseGalleryUrlState(searchParams);
-      const next = galleryUrlStateToParams({ ...current, ...patch });
+      const next = mergeGalleryUrlState(searchParams, { ...current, ...patch });
       startTransition(() => {
         const nextHref = next.size > 0 ? `${pathname}?${next.toString()}` : pathname;
         router.replace(nextHref as never, { scroll: false });

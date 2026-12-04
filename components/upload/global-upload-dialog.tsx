@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FolderPlus, Upload } from "lucide-react";
+import { FolderPlus, Minus, Upload } from "lucide-react";
 import { CreateAlbumModal } from "@/components/albums/create-album-modal";
 import { Modal } from "@/components/ui/modal";
 import { UploadDropzone } from "@/components/upload/upload-dropzone";
-import { shouldConfirmUploadDialogClose, UploadQueue } from "@/components/upload/upload-queue";
+import { getUploadQueueSummary, hasPendingUploads, UploadQueue } from "@/components/upload/upload-queue";
 import {
   createInitialState,
   createUploadQueueController,
@@ -23,6 +23,7 @@ export type UploadAlbum = {
 
 type GlobalUploadDialogProps = {
   open: boolean;
+  minimized: boolean;
   albums: UploadAlbum[];
   loadingAlbums: boolean;
   loadError: string | null;
@@ -34,6 +35,8 @@ type GlobalUploadDialogProps = {
   creatingAlbum: boolean;
   createAlbumError?: string | null;
   onClose: () => void;
+  onMinimize: () => void;
+  onMinimizedStatusChange: (status: string) => void;
   onSearchChange: (value: string) => void;
   onSelectAlbum: (albumId: string) => void;
   onOpenCreateAlbum: () => void;
@@ -52,6 +55,7 @@ function matchesSearch(album: UploadAlbum, keyword: string) {
 
 export function GlobalUploadDialog({
   open,
+  minimized,
   albums,
   loadingAlbums,
   loadError,
@@ -63,6 +67,8 @@ export function GlobalUploadDialog({
   creatingAlbum,
   createAlbumError,
   onClose,
+  onMinimize,
+  onMinimizedStatusChange,
   onSearchChange,
   onSelectAlbum,
   onOpenCreateAlbum,
@@ -78,9 +84,24 @@ export function GlobalUploadDialog({
   );
   const selectedAlbum = selectedAlbumId ? albums.find((album) => album.id === selectedAlbumId) ?? null : null;
   const controllerRef = useRef<UploadQueueController | null>(null);
-  const [queueState, setQueueState] = useState<UploadQueueState>(createInitialState());
-  const targetLocked = shouldConfirmUploadDialogClose(queueState.items);
+  const [queueState, setQueueState] = useState<UploadQueueState>(createInitialState);
+  const targetLocked = hasPendingUploads(queueState.items);
   const targetChanging = loadingAlbums || showCreateAlbum || creatingAlbum;
+
+  useEffect(() => {
+    if (!minimized) return;
+
+    const summary = getUploadQueueSummary(queueState.items);
+    if (summary.uploadingCount > 0 || summary.queuedCount > 0) {
+      onMinimizedStatusChange(`上传中 ${summary.totalProgressPercent}%`);
+    } else if (summary.failedCount > 0) {
+      onMinimizedStatusChange(`${summary.failedCount} 个失败`);
+    } else if (summary.cancelledCount > 0) {
+      onMinimizedStatusChange("上传已结束");
+    } else {
+      onMinimizedStatusChange("上传完成");
+    }
+  }, [minimized, onMinimizedStatusChange, queueState.items]);
 
   useEffect(() => {
     const currentController = controllerRef.current;
@@ -134,32 +155,63 @@ export function GlobalUploadDialog({
     controllerRef.current?.remove(itemId);
   }
 
+  function handleCancelItem(itemId: string) {
+    const controller = controllerRef.current;
+    const item = controller?.getState().items.find((candidate) => candidate.id === itemId);
+    if (item?.status !== "uploading") return;
+    if (window.confirm(`取消上传“${item.name}”？`)) {
+      controller?.remove(itemId);
+    }
+  }
+
+  function handleCancelAll() {
+    const controller = controllerRef.current;
+    if (!controller || !hasPendingUploads(controller.getState().items)) return;
+    if (window.confirm("取消所有正在上传和排队中的文件？")) {
+      controller.cancelAll();
+    }
+  }
+
   const requestClose = useCallback(() => {
     if (creatingAlbum) return;
 
     const items = controllerRef.current?.getState().items ?? [];
-    if (shouldConfirmUploadDialogClose(items)) {
-      const hasUploading = items.some((item) => item.status === "uploading");
-      const confirmed =
-        typeof window === "undefined"
-          ? true
-          : window.confirm(
-              hasUploading
-                ? "关闭后会取消正在上传的项目，是否继续？"
-                : "关闭后将清空待上传列表，是否继续？"
-            );
-      if (!confirmed) {
-        return;
-      }
-      controllerRef.current?.cancelAll();
+    if (hasPendingUploads(items)) {
+      onMinimize();
+      return;
     }
 
     onClose();
-  }, [creatingAlbum, onClose]);
+  }, [creatingAlbum, onClose, onMinimize]);
 
   return (
     <>
-      <Modal open={open} size="xl" title="上传照片" description="选择目标相册后开始上传文件" onClose={requestClose}>
+      <Modal
+        open={open && !minimized}
+        size="xl"
+        title="上传照片"
+        description="选择目标相册后开始上传文件"
+        onClose={requestClose}
+        footer={targetLocked ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={handleCancelAll}
+              className="inline-flex min-h-10 items-center rounded-lg border border-[var(--border)] px-4 text-sm font-semibold text-[var(--danger)] transition hover:bg-white/[0.08]"
+            >
+              取消全部
+            </button>
+            <button
+              type="button"
+              onClick={onMinimize}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-semibold text-[var(--text)] transition hover:bg-white/[0.08]"
+            >
+              <Minus aria-hidden="true" size={16} />
+              最小化
+            </button>
+          </div>
+        ) : undefined}
+      >
         <div className="space-y-5">
           <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-strong)]/70 p-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -248,7 +300,7 @@ export function GlobalUploadDialog({
                   onRetryItem={handleRetryItem}
                   onRetryAllFailed={handleRetryAllFailed}
                   onRemoveItem={handleRemoveItem}
-                  onCancelItem={handleRemoveItem}
+                  onCancelItem={handleCancelItem}
                 />
               </fieldset>
               <p className="text-sm text-[var(--muted)]">上传的照片将进入你的&quot;全部照片&quot;相册，并自动添加到当前相册。</p>

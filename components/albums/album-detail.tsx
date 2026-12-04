@@ -61,7 +61,7 @@ export function AlbumDetailPageError({
   );
 }
 
-export function AlbumDetail({ albumId }: { albumId: string }) {
+export function AlbumDetail({ albumId, listSearch }: { albumId: string; listSearch?: string }) {
   const { openUpload, uploadRevision } = useUpload();
   const lastUploadRevision = useRef(uploadRevision);
   const loadSequence = useRef(0);
@@ -275,6 +275,8 @@ export function AlbumDetail({ albumId }: { albumId: string }) {
     <div className="album-detail-view space-y-7 sm:space-y-10">
       <AlbumDetailHeader
         album={album}
+        albumId={albumId}
+        listSearch={listSearch}
         onUploadNew={uploadNew}
         onAddFromAllPhotos={addFromAllPhotos}
         onManage={() => {

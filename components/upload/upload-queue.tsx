@@ -110,7 +110,7 @@ export function getUploadQueueSummary(items: readonly UploadQueueItem[]): Upload
 
 export const summarizeUploadQueue = getUploadQueueSummary;
 
-export function shouldConfirmUploadDialogClose(items: readonly UploadQueueItem[]) {
+export function hasPendingUploads(items: readonly UploadQueueItem[]) {
   return items.some((item) => item.status === "queued" || item.status === "uploading");
 }
 
@@ -216,13 +216,15 @@ export function UploadQueue({
                     </button>
                   ) : null}
 
-                  <button
-                    type="button"
-                    onClick={() => onRemoveItem(item.id)}
-                    className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--danger)] px-3 text-xs font-bold text-black"
-                  >
-                    移除
-                  </button>
+                  {item.status !== "uploading" ? (
+                    <button
+                      type="button"
+                      onClick={() => onRemoveItem(item.id)}
+                      className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--danger)] px-3 text-xs font-bold text-black"
+                    >
+                      移除
+                    </button>
+                  ) : null}
                 </div>
               </div>
 

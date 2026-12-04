@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HomeHero } from "@/components/home/home-hero";
+import { HomeHero, HomeMemoryPreview } from "@/components/home/home-hero";
 import { getAuthenticatedRedirectPath } from "@/lib/auth/redirects";
 
 describe("auth navigation", () => {
@@ -15,9 +15,8 @@ describe("auth navigation", () => {
 
   it("shows 今天的回忆 entry for authenticated users on home", () => {
     const html = renderToStaticMarkup(
-      createElement(HomeHero, {
-        user: { nickname: "test" },
-        memorySpotlight: {
+      createElement(HomeMemoryPreview, {
+        memory: {
           title: "7月12日 · 往年今日",
           items: [
             {

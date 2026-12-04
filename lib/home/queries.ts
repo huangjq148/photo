@@ -4,7 +4,11 @@ export type RecentPhoto = {
   id: string;
   thumbnailUrl: string;
   previewUrl: string;
+  originalUrl: string;
+  displayName: string | null;
   originalName: string;
+  mimeType: string;
+  mediaType: string;
   albumId: string;
   albumName: string;
   uploadedAt: Date;
@@ -62,7 +66,11 @@ export async function getRecentPhotos(
     id: m.id,
     thumbnailUrl: m.thumbnail_url,
     previewUrl: m.preview_url,
+    originalUrl: m.original_url,
+    displayName: m.display_name,
     originalName: m.original_name,
+    mimeType: m.mime_type,
+    mediaType: m.media_type,
     albumId: m.album_id,
     albumName: m.album.name,
     uploadedAt: m.uploaded_at,

@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { AlbumCard } from "@/components/albums/album-card";
 import { CreateAlbumModal } from "@/components/albums/create-album-modal";
 import { useUpload } from "@/components/upload/upload-provider";
 import { useMessage } from "@/components/ui/message";
+import { rememberAlbumListPosition, restoreAlbumListPosition } from "@/lib/client/album-list-navigation";
 
 type AlbumItem = {
   id: string;
@@ -30,7 +32,9 @@ export function AlbumList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
-  const [search, setSearch] = useState("");
+  const searchParams = useSearchParams();
+  const searchFromUrl = searchParams.get("q") ?? "";
+  const [search, setSearch] = useState(searchFromUrl);
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
@@ -71,6 +75,24 @@ export function AlbumList() {
   useEffect(() => {
     void load();
   }, [uploadRevision]);
+
+  useEffect(() => {
+    setSearch(new URLSearchParams(window.location.search).get("q") ?? "");
+  }, [searchFromUrl]);
+
+  useEffect(() => {
+    if (loading || error || authRequired) return;
+    const frame = requestAnimationFrame(() => restoreAlbumListPosition(new URLSearchParams(window.location.search).get("q") ?? ""));
+    return () => cancelAnimationFrame(frame);
+  }, [loading, error, authRequired]);
+
+  function updateSearch(value: string) {
+    setSearch(value);
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set("q", value);
+    else url.searchParams.delete("q");
+    window.history.replaceState(null, "", url);
+  }
 
   async function createAlbum() {
     if (creating || !newName.trim()) return;
@@ -155,14 +177,14 @@ export function AlbumList() {
               aria-label="搜索相册"
               placeholder="搜索相册名称"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => updateSearch(event.target.value)}
               className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)] [&::-webkit-search-cancel-button]:hidden"
             />
             {search ? (
               <button
                 type="button"
                 aria-label="清空搜索"
-                onClick={() => setSearch("")}
+                onClick={() => updateSearch("")}
                 className="inline-flex size-8 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-white/[0.08] hover:text-[var(--text)]"
               >
                 <X size={16} aria-hidden="true" />
@@ -214,6 +236,8 @@ export function AlbumList() {
               memberCount={album.memberCount}
               role={album.role}
               updatedAt={album.updatedAt}
+              listSearch={search}
+              onNavigate={() => rememberAlbumListPosition(album.id, search)}
             />
           ))}
         </div>

@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft, Ellipsis, FolderPlus, Info, Settings, Share2, Upload } from "lucide-react";
 import { Menu } from "@/components/ui/menu";
+import { returnToAlbumList } from "@/lib/client/album-list-navigation";
 
 type HeaderAlbum = {
   name: string;
@@ -16,6 +17,8 @@ type HeaderAlbum = {
 
 type AlbumDetailHeaderProps = {
   album: HeaderAlbum;
+  albumId?: string;
+  listSearch?: string;
   onUploadNew: () => void;
   onAddFromAllPhotos: () => void;
   onManage: () => void;
@@ -24,6 +27,8 @@ type AlbumDetailHeaderProps = {
 
 export function AlbumDetailHeader({
   album,
+  albumId,
+  listSearch,
   onUploadNew,
   onAddFromAllPhotos,
   onManage,
@@ -39,7 +44,12 @@ export function AlbumDetailHeader({
   return (
     <section className="album-detail-hero">
       <div className="album-hero-top">
-        <Link href="/albums" className="album-back-link">
+        <Link
+          href={listSearch ? { pathname: "/albums", query: { q: listSearch } } : "/albums"}
+          scroll={listSearch === undefined ? undefined : false}
+          onNavigate={albumId && listSearch !== undefined ? () => returnToAlbumList(albumId, listSearch) : undefined}
+          className="album-back-link"
+        >
           <ArrowLeft aria-hidden="true" size={17} />
           返回相册
         </Link>
