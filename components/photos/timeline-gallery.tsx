@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CalendarArrowDown, CalendarArrowUp } from "lucide-react";
 import ImageViewer from "@/components/ui/image-viewer";
 import { PhotoCardActions } from "@/components/photos/photo-card-actions";
 import { useMessage } from "@/components/ui/message";
@@ -22,6 +23,8 @@ import { GalleryGrid } from "@/components/photos/gallery-grid";
 import { loadGalleryPreferences, updateGalleryPreferences } from "@/lib/client/gallery-preferences";
 
 const PAGE_SIZE = 24;
+const timelineOptionGroupClass = "inline-flex shrink-0 items-center rounded-lg noir-glass-chip p-1";
+const timelineOptionClass = "inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-xs font-medium text-[var(--muted)] transition-colors aria-[pressed=false]:hover:text-[var(--text)] aria-pressed:bg-[var(--accent)] aria-pressed:text-black focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--film)] sm:size-8";
 
 async function fetchTimelinePage(sortOrder: TimelineSortOrder, signal: AbortSignal, cursor?: string) {
   const params = new URLSearchParams({ pageSize: String(PAGE_SIZE), sortOrder });
@@ -346,49 +349,46 @@ export function TimelineGallery() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <nav aria-label="时间分组" className="inline-flex h-10 items-center rounded-lg noir-glass-chip p-1">
+            <div role="group" aria-label="时间分组" className={timelineOptionGroupClass}>
               {([
-                ["day", "按日"],
-                ["month", "按月"],
-                ["year", "按年"],
-              ] as const).map(([key, label]) => (
+                ["day", "按日", "日"],
+                ["month", "按月", "月"],
+                ["year", "按年", "年"],
+              ] as const).map(([key, label, text]) => (
                 <button
                   key={key}
                   type="button"
+                  aria-label={label}
+                  aria-pressed={groupMode === key}
+                  title={label}
                   onClick={() => setGroupMode(key)}
-                  className={`inline-flex h-8 items-center rounded-md px-3 text-xs font-medium transition ${
-                    groupMode === key
-                      ? "bg-[var(--accent)] text-black"
-                      : "text-[var(--muted)] hover:text-[var(--text)]"
-                  }`}
+                  className={timelineOptionClass}
                 >
-                  {label}
+                  {text}
                 </button>
               ))}
-            </nav>
+            </div>
 
-            <div role="group" aria-label="时间排序" className="inline-flex h-10 items-center rounded-lg noir-glass-chip p-1">
+            <div role="group" aria-label="时间排序" className={timelineOptionGroupClass}>
               {([
-                ["desc", "从新到旧"],
-                ["asc", "从旧到新"],
-              ] as const).map(([order, label]) => (
+                ["desc", "从新到旧", CalendarArrowDown],
+                ["asc", "从旧到新", CalendarArrowUp],
+              ] as const).map(([order, label, Icon]) => (
                 <button
                   key={order}
                   type="button"
+                  aria-label={label}
                   aria-pressed={sortOrder === order}
+                  title={label}
                   onClick={() => {
                     if (sortOrder === order) return;
                     setLoading(true);
                     setSelectedIds([]);
                     setSortOrder(order);
                   }}
-                  className={`inline-flex h-8 items-center rounded-md px-3 text-xs font-medium transition ${
-                    sortOrder === order
-                      ? "bg-[var(--accent)] text-black"
-                      : "text-[var(--muted)] hover:text-[var(--text)]"
-                  }`}
+                  className={timelineOptionClass}
                 >
-                  {label}
+                  <Icon aria-hidden="true" size={17} />
                 </button>
               ))}
             </div>

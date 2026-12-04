@@ -66,6 +66,20 @@ test("切换时间线排序会重载第一页，并按新方向继续分页", as
   expect(requests.at(-1)).toBe("desc:first");
 
   await page.setViewportSize({ width: 390, height: 740 });
+  const grouping = page.getByRole("group", { name: "时间分组" });
+  await expect(grouping.getByRole("button")).toHaveText(["日", "月", "年"]);
+  await grouping.getByRole("button", { name: "按月" }).click();
+  await expect(grouping.getByRole("button", { name: "按月" })).toHaveAttribute("aria-pressed", "true");
+  await expect(grouping.getByRole("button", { name: "按月" })).toHaveCSS("background-color", "rgb(244, 240, 232)");
+  await expect(grouping.getByRole("button", { name: "按日" })).toHaveAttribute("aria-pressed", "false");
+
+  for (const [option, label] of [[descending, "从新到旧"], [ascending, "从旧到新"]] as const) {
+    await expect(option).toHaveText("");
+    await expect(option).toHaveAttribute("title", label);
+    await expect(option).toHaveCSS("width", "44px");
+    await expect(option.locator('svg[aria-hidden="true"]')).toBeVisible();
+  }
+
   const card = page.locator("article").first();
   const selection = card.getByRole("button", { name: `选择 ${newest.displayName}` });
   const menu = card.getByRole("button", { name: "更多操作" });
